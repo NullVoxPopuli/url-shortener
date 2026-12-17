@@ -198,9 +198,15 @@ export default class LinkManager extends Component<Signature> {
                               <select name="domain">
                                 <option value="">Default domain</option>
                                 {{#each domainsDoc.data as |domain|}}
-                                  <option
-                                    value={{domain.hostname}}
-                                  >{{domain.hostname}}</option>
+                                  {{#if domain.isActive}}
+                                    <option
+                                      value={{domain.hostname}}
+                                    >{{domain.hostname}}</option>
+                                  {{else}}
+                                    <option value={{domain.hostname}} disabled>
+                                      {{domain.hostname}} (inactive)
+                                    </option>
+                                  {{/if}}
                                 {{/each}}
                               </select>
                             </label>

@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import { BaseModel, column, belongsTo, beforeCreate, scope } from '@adonisjs/lucid/orm';
 import Account from './account.js';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
+import CustomDomain from './custom_domain.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
@@ -56,6 +57,29 @@ export default class Link extends BaseModel {
 
   static visibleTo = scope((query, user: User) => {
     query.where('owned_by', user.account_id);
+  });
+
+  /**
+   * Adds `$extras.domain_is_active`: false when the link's custom domain
+   * is past the plan's domain limit, or no longer exists. `domainLimit`
+   * is the plan's `customDomains`, where null means no limit.
+   */
+  static withDomainStatus = scope((query, domainLimit: number | null) => {
+    query.select('links.*');
+
+    if (domainLimit === null) {
+      query.select(query.client.raw('1 as domain_is_active'));
+
+      return;
+    }
+
+    CustomDomain.joinRanked(query, 'links.domain');
+    query.select(
+      query.client.raw(
+        'case when links.domain is null or ranked.position <= ? then 1 else 0 end as domain_is_active',
+        [domainLimit]
+      )
+    );
   });
 
   static notExpired = scope((query) => {

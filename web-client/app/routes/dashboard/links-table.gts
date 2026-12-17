@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 
-import { Button } from 'nvp.ui';
+import { Badge, Button } from 'nvp.ui';
 import { Table } from 'nvp.ui/table';
 
 import { EditLinkForm } from './edit-link-form.gts';
@@ -93,6 +93,12 @@ class QrDisclosure extends Component<QrDisclosureSignature> {
 
 const ShortLinkCell: TOC<CellSignature<Link>> = <template>
   <a href={{@row.data.shortUrl}} target="_blank" rel="noopener noreferrer">{{@row.data.shortUrl}}</a>
+  {{#unless @row.data.isActive}}
+    <p class="inactive" data-test-inactive>
+      <Badge @variant="danger">Inactive</Badge>
+      Its domain is over your plan's limit, so it does not redirect.
+    </p>
+  {{/unless}}
   <details class="link-details">
     <summary>Details</summary>
     <dl>
@@ -110,6 +116,11 @@ const ShortLinkCell: TOC<CellSignature<Link>> = <template>
   </details>
 
   <style scoped>
+    .inactive {
+      margin: var(--gap-1) 0 0;
+      font-size: 0.85rem;
+    }
+
     .link-details {
       margin-top: var(--gap-1);
       font-size: 0.85rem;

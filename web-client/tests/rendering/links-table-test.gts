@@ -73,6 +73,20 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
     assert.verifySteps(['delete:link-1']);
   });
 
+  test('a link on an inactive domain says it does not redirect', async function (assert) {
+    const links = [makeLink(), makeLink({ id: 'link-2', isActive: false })];
+
+    await render(
+      <template><LinksTable @links={{links}} @watermark={{true}} /></template>
+    );
+
+    assert.dom('tbody tr:nth-child(1) [data-test-inactive]').doesNotExist();
+    assert
+      .dom('tbody tr:nth-child(2) [data-test-inactive]')
+      .containsText('Inactive')
+      .containsText('does not redirect');
+  });
+
   test('a link the user cannot change has no Edit or Delete', async function (assert) {
     const links = [makeLink(), makeLink({ id: 'link-2', canChange: false })];
     const onDelete = (link: Link) => assert.step(`delete:${link.id}`);

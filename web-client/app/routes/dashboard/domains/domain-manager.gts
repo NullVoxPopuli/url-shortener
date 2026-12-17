@@ -6,7 +6,7 @@ import { service } from '@ember/service';
 
 import { Request } from '@warp-drive/ember';
 import { dataFromEvent } from 'ember-primitives/components/form';
-import { Button } from 'nvp.ui';
+import { Badge, Button } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
@@ -18,6 +18,10 @@ import type { Store } from '@warp-drive/core';
 import type { ReactiveDataDocument } from '@warp-drive/core/reactive';
 import type { Future } from '@warp-drive/core/request';
 import type { CustomDomain } from '#app/data/types';
+
+function hasInactive(domains: CustomDomain[]) {
+  return domains.some((domain) => !domain.isActive);
+}
 
 interface Signature {
   Args: {
@@ -94,6 +98,7 @@ export default class DomainManager extends Component<Signature> {
                   <tr>
                     <th scope="col">Hostname</th>
                     <th scope="col">Added</th>
+                    <th scope="col">Status</th>
                     {{#if @isAdmin}}
                       <th scope="col">Actions</th>
                     {{/if}}
@@ -104,6 +109,13 @@ export default class DomainManager extends Component<Signature> {
                     <tr>
                       <td><code>{{domain.hostname}}</code></td>
                       <td>{{formatDate domain.createdAt}}</td>
+                      <td>
+                        {{#if domain.isActive}}
+                          Active
+                        {{else}}
+                          <Badge @variant="danger">Inactive</Badge>
+                        {{/if}}
+                      </td>
                       {{#if @isAdmin}}
                         <td>
                           <button
@@ -120,6 +132,13 @@ export default class DomainManager extends Component<Signature> {
                   {{/each}}
                 </tbody>
               </table>
+
+              {{#if (hasInactive doc.data)}}
+                <p class="warning" data-test-inactive-domains>
+                  Inactive domains are over your plan's limit, and their links do not redirect.
+                  Upgrade, or remove a domain to turn the next one back on.
+                </p>
+              {{/if}}
             {{else}}
               <p class="muted">No custom domains yet. Point a hostname's DNS at
                 nvp.gg, then add it here to shorten links on your own domain.</p>

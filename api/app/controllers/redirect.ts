@@ -6,6 +6,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
 import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
+import { planForAccount } from '#services/plans';
 
 export default class LinksController {
   /**
@@ -111,6 +112,16 @@ export default class LinksController {
 
     if (link.expiresAt && link.expiresAt < DateTime.utc()) {
       return;
+    }
+
+    if (link.domain) {
+      let { customDomains } = await planForAccount(link.ownedBy);
+      let withStatus = await Link.query()
+        .withScopes((scopes) => scopes.withDomainStatus(customDomains))
+        .where('links.id', link.id)
+        .first();
+
+      if (!withStatus?.$extras.domain_is_active) return;
     }
 
     return link;

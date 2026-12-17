@@ -15,6 +15,8 @@ export default class LinkResource extends JsonApiResource<Link> {
     return {
       ...this.pick(['domain', 'original', 'visits', 'createdAt', 'updatedAt', 'expiresAt']),
       shortUrl: `https://${this.resource.domain ?? DOMAIN}/${this.resource.encodedId}`,
+      /** Loaded by the `withDomainStatus` scope, which `linksQuery` applies. */
+      isActive: Boolean(this.resource.$extras.domain_is_active),
       canChange: membership ? canChangeLink(membership, this.resource) : false,
     };
   }

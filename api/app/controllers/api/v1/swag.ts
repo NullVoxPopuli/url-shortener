@@ -305,7 +305,8 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
     '/v1/domains': {
       get: {
         summary: 'List custom domains',
-        description: "Lists the account's custom domains.",
+        description:
+          "Lists the account's custom domains, oldest first. After a downgrade, the domains past the plan's limit have `isActive: false`: their links do not redirect, and new links cannot use them (402). An upgrade, or a removed domain, turns the next one back on.",
         parameters: [accountParam, includeParam('account.admin')],
         responses: {
           401: componentSchemaRef('Unauthenticated'),

@@ -101,6 +101,11 @@ export interface Link {
   updatedAt: string;
   expiresAt: string | null;
   /**
+   * False when the link's custom domain is over the plan's limit.
+   * The link does not redirect.
+   */
+  isActive: boolean;
+  /**
    * Whether the signed-in user can edit or delete this link.
    */
   canChange: boolean;
@@ -150,6 +155,10 @@ export interface CustomDomain {
   id: string;
   hostname: string;
   createdAt: string;
+  /**
+   * False when the domain is over the plan's limit. Its links do not redirect.
+   */
+  isActive: boolean;
   account: ApiAccount;
   [Type]: 'custom-domain';
 }

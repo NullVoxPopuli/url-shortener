@@ -3,6 +3,7 @@ import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { planForAccount } from '#services/plans';
+import { domainsQuery } from '#services/custom_domains';
 import { DOMAIN } from '#start/env';
 import { membershipFor } from '#services/team';
 
@@ -22,10 +23,12 @@ export async function listDomains(context: HttpContext) {
     throw notFound('Account', String(request.input('accountId')));
   }
 
-  let domains = await context.jsonApi
-    .query(CustomDomain)
-    .where('account_id', contextAccount.id)
-    .orderBy('created_at', 'asc');
+  let { customDomains } = await planForAccount(contextAccount);
+
+  let domains = await domainsQuery(context, customDomains)
+    .where('custom_domains.account_id', contextAccount.id)
+    .orderBy('custom_domains.created_at', 'asc')
+    .orderBy('custom_domains.id', 'asc');
 
   return context.jsonApi.render(domains);
 }
@@ -82,7 +85,9 @@ export async function createDomain(context: HttpContext) {
 
   let domain = await CustomDomain.create({ account_id: account.id, hostname });
 
-  let fresh = await context.jsonApi.query(CustomDomain).where('id', domain.id).firstOrFail();
+  let fresh = await domainsQuery(context, plan.customDomains)
+    .where('custom_domains.id', domain.id)
+    .firstOrFail();
 
   response.status(201);
 
