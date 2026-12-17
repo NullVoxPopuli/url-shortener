@@ -122,6 +122,22 @@ h1 {
   text-decoration: none;
 }
 
+/* logout is a POST, but sits in the header among plain links */
+.logout-form {
+  display: inline;
+  margin: 0;
+}
+
+.logout-form button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: LinkText;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .nvp__header {
   z-index: var(--z-site-nav, 50);
 }
@@ -147,7 +163,8 @@ h1 {
   color: var(--color-text);
 }
 
-.ember-primitives__sticky-footer__content:has(.auth-page) .nvp__header a {
+.ember-primitives__sticky-footer__content:has(.auth-page) .nvp__header a,
+.ember-primitives__sticky-footer__content:has(.auth-page) .nvp__header .logout-form button {
   color: var(--color-text);
 }
 

@@ -137,7 +137,12 @@ router
     router.get('/_/auth/github', [github, 'redirect']);
     router.get('/_/auth/callback/github', [github, 'callback']);
     router.get('/_/auth/me', [auth, 'me']);
-    router.get('/_/auth/logout', [auth, 'logout']);
+    /**
+     * POST, so that another site cannot log people out with a plain link
+     * or image. The session cookie is SameSite=Lax, which leaves it out
+     * of cross-site POSTs.
+     */
+    router.post('/_/auth/logout', [auth, 'logout']);
     router.get('/_/unauthenticated', ({ response }) => {
       return response.redirect(`${APP_ORIGIN}/auth/login`);
     });

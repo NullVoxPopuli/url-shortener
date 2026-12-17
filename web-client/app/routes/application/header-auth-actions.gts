@@ -12,7 +12,9 @@ export default class HeaderAuthActions extends Component {
 
   <template>
     {{#if this.currentUser.isAuthenticated}}
-      <a href={{logoutUrl}}>Logout</a>
+      <form class="logout-form" method="post" action={{logoutUrl}}>
+        <button type="submit">Logout</button>
+      </form>
       <span>{{this.currentUser.user.name}}</span>
     {{else}}
       <a href="/auth/login">Login</a>
