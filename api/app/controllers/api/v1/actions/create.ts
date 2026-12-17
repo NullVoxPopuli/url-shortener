@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import { renderLink } from '#services/custom_domains';
+import { renderLink } from '#services/links';
 import { planForAccount } from '#services/plans';
 import Link from '#models/link';
 import { glimdownOwner } from '#consts';
@@ -53,7 +53,7 @@ export async function createLinkFromValues(
       let link = await createUnmeteredLink(parsed);
 
       response.status(201);
-      return renderLink(context, link, null);
+      return renderLink(context, link, { userId: null, domainLimit: null });
     }
 
     throw notAuthenticated('You are not logged in and / or did not provide an API key.');
@@ -89,7 +89,7 @@ export async function createLinkFromValues(
     let link = await createMeteredLink(user, account.id, parsed, requestedDomain);
 
     response.status(201);
-    return renderLink(context, link, customDomains);
+    return renderLink(context, link, { userId: user.id, domainLimit: customDomains });
   }
 
   throw paymentRequired('Payment required', 'Monthly link limit reached');

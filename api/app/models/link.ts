@@ -60,13 +60,14 @@ export default class Link extends BaseModel {
   });
 
   /**
+   * The status scopes below add one column each, so the query selects
+   * `links.*` itself.
+   *
    * Adds `$extras.domain_is_active`: false when the link's custom domain
    * is past the plan's domain limit, or no longer exists. `domainLimit`
    * is the plan's `customDomains`, where null means no limit.
    */
   static withDomainStatus = scope((query, domainLimit: number | null) => {
-    query.select('links.*');
-
     if (domainLimit === null) {
       query.select(query.client.raw('1 as domain_is_active'));
 
@@ -78,6 +79,31 @@ export default class Link extends BaseModel {
       query.client.raw(
         'case when links.domain is null or ranked.position <= ? then 1 else 0 end as domain_is_active',
         [domainLimit]
+      )
+    );
+  });
+
+  /**
+   * Adds `$extras.can_change` for the user. Until accounts have their own
+   * permission settings, a member can change only the links they made,
+   * and an admin can change every link of the account.
+   */
+  static withPermissions = scope((query, userId: string | null) => {
+    if (!userId) {
+      query.select(query.client.raw('0 as can_change'));
+
+      return;
+    }
+
+    query.select(
+      query.client.raw(
+        `case when exists (
+          select 1 from account_memberships as m
+          where m.account_id = links.owned_by
+            and m.user_id = ?
+            and (m.role = 'admin' or m.user_id = links.created_by)
+        ) then 1 else 0 end as can_change`,
+        [userId]
       )
     );
   });

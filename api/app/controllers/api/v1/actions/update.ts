@@ -5,9 +5,8 @@ import LinkEdit from '#models/link_edit';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
-import { renderLink } from '#services/custom_domains';
+import { renderLink } from '#services/links';
 import { planForAccount } from '#services/plans';
-import { canChangeLink } from '#services/link_permissions';
 import { isUUID } from '#utils/uuid';
 
 /**
@@ -21,25 +20,30 @@ export async function updateLink(context: HttpContext) {
   let { request } = context;
   let id = request.param('id');
 
-  let { user, account, membership } = await authenticateWithScope(context, 'links:write');
+  let { user, account } = await authenticateWithScope(context, 'links:write');
 
   if (!isUUID(id)) {
     throw unprocessable('ID received is not a valid UUID');
   }
 
   // Scoped to the caller's account, so someone else's link 404s like a missing id.
-  let link = await Link.query().where('owned_by', account.id).where('id', id).first();
+  let link = await Link.query()
+    .select('links.*')
+    .withScopes((scopes) => scopes.withPermissions(user.id))
+    .where('links.owned_by', account.id)
+    .where('links.id', id)
+    .first();
 
   if (!link) {
     throw notFound('Link', id);
   }
 
-  if (!canChangeLink(membership, link)) {
+  if (!link.$extras.can_change) {
     throw notAuthorized('Only the person who made this link, or an account admin, can change it');
   }
 
   let { customDomains } = await planForAccount(account);
-  let render = () => renderLink(context, link, customDomains);
+  let render = () => renderLink(context, link, { userId: user.id, domainLimit: customDomains });
 
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
   let changes = parseChanges(input.attributes);
