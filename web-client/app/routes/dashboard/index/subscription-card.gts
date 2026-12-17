@@ -5,6 +5,7 @@ import { on } from '@ember/modifier';
 import { openBillingPortal } from '#app/data/billing';
 
 import { formatDate } from '../format.ts';
+import { ownerName } from '../upgrade-link.gts';
 
 import type { BillingStatus, Overage } from '#app/data/types';
 
@@ -121,7 +122,9 @@ export class SubscriptionCard extends Component<Signature> {
           {{/if}}
           </div>
         {{else}}
-          <p class="muted" data-test-owner-pays>The account owner's plan covers this account.</p>
+          <p class="muted" data-test-owner-pays>
+            {{ownerName @billing}}
+            holds this account. Ask them about billing or usage.</p>
         {{/if}}
       {{/unless}}
     </section>

@@ -1,6 +1,7 @@
 import { htmlSafe } from '@ember/template';
 
 import { formatUtcDateTime } from '../format';
+import { UpgradeLink } from '../upgrade-link.gts';
 
 import type { TOC } from '@ember/component/template-only';
 import type { BillingStatus } from '#app/data/types';
@@ -74,9 +75,9 @@ export const UsageCard: TOC<Signature> = <template>
         {{#if (isInternalPlan @billing)}}
           <p class="warning" data-test-free-exhausted>You've used all
             {{@billing.plan.monthlyLinkLimit}}
-            free links this month.
-            <a href="/pricing">Upgrade for more</a>, or wait until
-            {{formatUtcDateTime @billing.usage.periodEnd}}.</p>
+            free links this month. They reset on
+            {{formatUtcDateTime @billing.usage.periodEnd}}.
+            <UpgradeLink @billing={{@billing}}>Upgrade for more.</UpgradeLink></p>
         {{else}}
           <p class="warning">You've used your quota for this month. It resets on
             {{formatUtcDateTime @billing.usage.periodEnd}}.</p>
@@ -87,7 +88,7 @@ export const UsageCard: TOC<Signature> = <template>
           {{formatUtcDateTime @billing.usage.periodEnd}}</p>
         {{#if (isInternalPlan @billing)}}
           <p class="muted" data-test-free-hint>Paid plans start at 15 links a month.
-            <a href="/pricing">See plans</a></p>
+            <UpgradeLink @billing={{@billing}}>See plans</UpgradeLink></p>
         {{/if}}
       {{/if}}
     {{/if}}

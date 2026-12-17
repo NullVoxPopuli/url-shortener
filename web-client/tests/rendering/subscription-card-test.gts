@@ -63,12 +63,15 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
       remaining: 1000,
       hasActiveSubscription: true,
       canManageBilling: false,
+      ownerName: 'octocat',
     });
 
     await render(<template><SubscriptionCard @billing={{billing}} /></template>);
 
     assert.dom('section').containsText('Pro');
-    assert.dom('[data-test-owner-pays]').hasText("The account owner's plan covers this account.");
+    assert
+      .dom('[data-test-owner-pays]')
+      .hasText('octocat holds this account. Ask them about billing or usage.');
     assert.dom('button').doesNotExist();
     assert.dom('a[href="/pricing"]').doesNotExist();
   });

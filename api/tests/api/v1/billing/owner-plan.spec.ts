@@ -86,7 +86,7 @@ test.group('Billing | additional accounts use the owner plan', (group) => {
   });
 
   test("a teammate sees the plan, but not the owner's billing details", async ({ client }) => {
-    const { additional } = await ownerWithAdditionalAccount('pro');
+    const { owner, additional } = await ownerWithAdditionalAccount('pro');
     const teammate = await createNewAccount();
 
     await AccountMembership.ensure({ accountId: additional.id, userId: teammate.user.id });
@@ -99,6 +99,7 @@ test.group('Billing | additional accounts use the owner plan', (group) => {
 
     assert.strictEqual(attributes.plan.key, 'pro');
     assert.isFalse(attributes.canManageBilling);
+    assert.strictEqual(attributes.owner.name, owner.user.name);
     assert.isNull(attributes.stripe.customerId);
     assert.isNull(attributes.paymentMethod.last4);
   });

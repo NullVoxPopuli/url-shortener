@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import env, { APP_ORIGIN } from '#start/env';
 import { notAuthorized, notFound } from '#exceptions/api_errors';
 import { JsonApiException } from '@evoactivity/jsonapi-adonis';
+import User from '#models/user';
 import { accountContext } from '#services/account_context';
 import { stripe } from '#services/stripe';
 import { getOrCreateStripeCustomerIdForAccount } from '#services/stripe_sync';
@@ -112,9 +113,10 @@ export async function billingCheckout(context: HttpContext) {
 
 export async function billingStatus(context: HttpContext) {
   const { account, billing, canManageBilling } = await accountForRequest(context);
-  const [quota, edits] = await Promise.all([
+  const [quota, edits, owner] = await Promise.all([
     quotaForAccount(account),
     editQuotaForAccount(account),
+    User.find(billing.admin_id),
   ]);
   const downgrade = pendingDowngradeFor(billing);
   const pendingDowngrade = downgrade
@@ -133,6 +135,11 @@ export async function billingStatus(context: HttpContext) {
          * account, and only the owner can change it.
          */
         canManageBilling,
+        /**
+         * The person whose plan covers the account. Teammates ask them
+         * about billing and usage.
+         */
+        owner: { name: owner?.name ?? null },
         stripe: {
           customerId: canManageBilling ? billing.stripeCustomerId : null,
           subscriptionId: canManageBilling ? billing.stripeSubscriptionId : null,

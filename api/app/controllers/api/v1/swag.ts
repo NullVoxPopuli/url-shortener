@@ -349,6 +349,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                       attributes: {
                         hasActiveSubscription: false,
                         canManageBilling: true,
+                        owner: { name: 'A. Person' },
                         plan: { key: 'none', name: 'No subscription', monthlyLinkLimit: 5 },
                         usage: { used: 2, remaining: 3 },
                       },

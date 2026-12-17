@@ -29,8 +29,22 @@ module('Rendering | dashboard | UsageCard', function (hooks) {
 
     assert.dom('[data-test-free-exhausted]').containsText("You've used all 5 free links this month");
     assert.dom('[data-test-free-exhausted] a').hasAttribute('href', '/pricing');
-    assert.dom('section').containsText('or wait until');
+    assert.dom('section').containsText('They reset on');
     assert.dom('section').doesNotContainText('remaining until');
+  });
+
+  test('a teammate who hits the quota is told to ask the owner', async function (assert) {
+    const billing = makeBilling({
+      used: 5,
+      remaining: 0,
+      canManageBilling: false,
+      ownerName: 'octocat',
+    });
+
+    await render(<template><UsageCard @billing={{billing}} /></template>);
+
+    assert.dom('[data-test-free-exhausted] a').doesNotExist();
+    assert.dom('[data-test-ask-owner]').hasText('Ask octocat about upgrading.');
   });
 
   test('an unlimited plan shows no meter', async function (assert) {
