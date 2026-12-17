@@ -73,6 +73,20 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
     assert.verifySteps(['delete:link-1']);
   });
 
+  test('a link on an inactive domain says it does not redirect', async function (assert) {
+    const links = [makeLink(), makeLink({ id: 'link-2', isActive: false })];
+
+    await render(
+      <template><LinksTable @links={{links}} @watermark={{true}} /></template>
+    );
+
+    assert.dom('tbody tr:nth-child(1) [data-test-inactive]').doesNotExist();
+    assert
+      .dom('tbody tr:nth-child(2) [data-test-inactive]')
+      .containsText('Inactive')
+      .containsText('does not redirect');
+  });
+
   test('the QR image renders lazily, watermarked for free plans', async function (assert) {
     const links = [makeLink()];
 

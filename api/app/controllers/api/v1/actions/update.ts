@@ -5,6 +5,7 @@ import LinkEdit from '#models/link_edit';
 import { notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
+import { loadInactiveDomains } from '#services/custom_domains';
 import { isUUID } from '#utils/uuid';
 
 /**
@@ -30,6 +31,8 @@ export async function updateLink(context: HttpContext) {
   if (!link) {
     throw notFound('Link', id);
   }
+
+  await loadInactiveDomains(context, account);
 
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
   let changes = parseChanges(input.attributes);

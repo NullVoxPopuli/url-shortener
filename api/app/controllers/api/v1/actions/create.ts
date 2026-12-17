@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http';
+import { loadInactiveDomains } from '#services/custom_domains';
 import Link from '#models/link';
 import { glimdownOwner } from '#consts';
 import type User from '#models/user';
@@ -64,6 +65,15 @@ export async function createLinkFromValues(
     let requestedDomain = values.domain ? String(values.domain).trim().toLowerCase() : null;
 
     if (requestedDomain) {
+      let inactive = await loadInactiveDomains(context, account);
+
+      if (inactive.has(requestedDomain)) {
+        throw paymentRequired(
+          'Payment required',
+          `${requestedDomain} is over your plan's custom domain limit`
+        );
+      }
+
       let owned = await CustomDomain.query()
         .where('account_id', account.id)
         .where('hostname', requestedDomain)

@@ -1,5 +1,6 @@
 import Link from '#models/link';
 import { authenticateWithScope } from '#services/api_keys';
+import { loadInactiveDomains } from '#services/custom_domains';
 import type { HttpContext } from '@adonisjs/core/http';
 
 export async function listLinks(context: HttpContext) {
@@ -16,6 +17,8 @@ export async function listLinks(context: HttpContext) {
     })
     .orderBy('created_at', 'desc')
     .paginate(...context.jsonApi.page);
+
+  await loadInactiveDomains(context, account);
 
   return context.jsonApi.render(links);
 }

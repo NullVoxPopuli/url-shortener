@@ -100,6 +100,11 @@ export interface Link {
   createdAt: string;
   updatedAt: string;
   expiresAt: string | null;
+  /**
+   * False when the link's custom domain is over the plan's limit.
+   * The link does not redirect.
+   */
+  isActive: boolean;
   [Type]: 'link';
 }
 
@@ -146,6 +151,10 @@ export interface CustomDomain {
   id: string;
   hostname: string;
   createdAt: string;
+  /**
+   * False when the domain is over the plan's limit. Its links do not redirect.
+   */
+  isActive: boolean;
   account: ApiAccount;
   [Type]: 'custom-domain';
 }

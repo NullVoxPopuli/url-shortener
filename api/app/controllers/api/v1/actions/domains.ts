@@ -3,6 +3,7 @@ import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { planForAccount } from '#services/plans';
+import { loadInactiveDomains } from '#services/custom_domains';
 import { DOMAIN } from '#start/env';
 import { membershipFor } from '#services/team';
 
@@ -26,6 +27,8 @@ export async function listDomains(context: HttpContext) {
     .query(CustomDomain)
     .where('account_id', contextAccount.id)
     .orderBy('created_at', 'asc');
+
+  await loadInactiveDomains(context, contextAccount);
 
   return context.jsonApi.render(domains);
 }

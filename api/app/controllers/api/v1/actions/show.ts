@@ -3,6 +3,7 @@ import Link from '#models/link';
 import { notFound, unprocessable } from '#exceptions/api_errors';
 import { isUUID } from '#utils/uuid';
 import { authenticateWithScope } from '#services/api_keys';
+import { loadInactiveDomains } from '#services/custom_domains';
 
 export async function showLink(context: HttpContext) {
   let { request } = context;
@@ -26,6 +27,8 @@ export async function showLink(context: HttpContext) {
   if (!link) {
     throw notFound('Link', id);
   }
+
+  await loadInactiveDomains(context, account);
 
   return context.jsonApi.render(link);
 }

@@ -6,6 +6,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
 import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
+import { inactiveDomains } from '#services/custom_domains';
 
 export default class LinksController {
   /**
@@ -111,6 +112,12 @@ export default class LinksController {
 
     if (link.expiresAt && link.expiresAt < DateTime.utc()) {
       return;
+    }
+
+    if (link.domain) {
+      let inactive = await inactiveDomains(link.ownedBy);
+
+      if (inactive.has(link.domain)) return;
     }
 
     return link;
