@@ -14,6 +14,7 @@
 
     "types": [
       "ember-source/types",
+      "@svg-jar/plugin/client/ember",
       "vite/client",
       "@glint/ember-tsc/types",
       "ember-scoped-css/types"
