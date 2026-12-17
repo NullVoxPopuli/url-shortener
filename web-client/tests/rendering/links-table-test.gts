@@ -73,6 +73,24 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
     assert.verifySteps(['delete:link-1']);
   });
 
+  test('a link the user cannot change has no Edit or Delete', async function (assert) {
+    const links = [makeLink(), makeLink({ id: 'link-2', canChange: false })];
+    const onDelete = (link: Link) => assert.step(`delete:${link.id}`);
+
+    await render(
+      <template>
+        <LinksTable
+          @links={{links}}
+          @watermark={{true}}
+          @onDelete={{onDelete}}
+        />
+      </template>
+    );
+
+    assert.dom('tbody tr:nth-child(1) .delete-button').exists();
+    assert.dom('tbody tr:nth-child(2) .delete-button').doesNotExist();
+  });
+
   test('the QR image renders lazily, watermarked for free plans', async function (assert) {
     const links = [makeLink()];
 

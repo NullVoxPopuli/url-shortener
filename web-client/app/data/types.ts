@@ -100,6 +100,10 @@ export interface Link {
   createdAt: string;
   updatedAt: string;
   expiresAt: string | null;
+  /**
+   * Whether the signed-in user can edit or delete this link.
+   */
+  canChange: boolean;
   [Type]: 'link';
 }
 
