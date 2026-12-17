@@ -61,7 +61,13 @@ export default class LinksController {
 
     await this.recordVisit(link, request);
 
-    response.redirect().status(308).toPath(link.original);
+    /**
+     * Not a permanent redirect: browsers cache a 301 or 308 forever, so
+     * a repeat visitor would skip this server. Edits, expiration, and
+     * visit counts all need every visit to reach it.
+     */
+    response.header('cache-control', 'no-store');
+    response.redirect().status(302).toPath(link.original);
   }
 
   /**
