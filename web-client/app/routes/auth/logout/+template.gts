@@ -13,9 +13,9 @@ const logoutUrl = config.authOrigin + '/_/auth/logout';
       </div>
 
       <div class="auth-actions">
-        <a class="oauth-link" href={{logoutUrl}}>
-          <Button @variant="secondary">Logout</Button>
-        </a>
+        <form method="post" action={{logoutUrl}}>
+          <Button type="submit" @variant="secondary">Logout</Button>
+        </form>
       </div>
     </section>
   </main>
