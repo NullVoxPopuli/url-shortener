@@ -81,7 +81,8 @@ jobs:
 
   tests_api_browser:
     name: Browser Tests
-    timeout-minutes: 5
+    # apt installs the browser's system packages, and a slow mirror alone can take 5 minutes
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     needs: [tests_api]
     # Here we test using postgres, because
