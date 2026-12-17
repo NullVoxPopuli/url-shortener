@@ -205,6 +205,14 @@ export function planFor(account: PlanHolder, now = nowInSeconds()) {
 }
 
 /**
+ * The plan for any account, personal or not: the plan of the account
+ * that pays for it.
+ */
+export async function planForAccount(account: { billingAccount(): Promise<PlanHolder> }) {
+  return planFor(await account.billingAccount());
+}
+
+/**
  * The billing interval of the account's current price, when it is on
  * a paid plan.
  */

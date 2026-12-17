@@ -348,6 +348,8 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                       id: 'account-uuid',
                       attributes: {
                         hasActiveSubscription: false,
+                        canManageBilling: true,
+                        owner: { name: 'A. Person' },
                         plan: { key: 'none', name: 'No subscription', monthlyLinkLimit: 5 },
                         usage: { used: 2, remaining: 3 },
                       },
@@ -411,7 +413,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Start a Stripe Checkout session',
         description:
-          'Starts a subscription checkout for the account (account admins only). Body: { "plan": "base" | "essentials" | "pro" | "vast", "interval": "month" | "year" } (interval defaults to month). Returns the Stripe-hosted checkout URL to redirect the browser to. 409 when a subscription is already active.',
+          'Starts a subscription checkout (account owner only). The subscription goes on the owner\'s personal account and covers every account the owner owns. Body: { "plan": "base" | "essentials" | "pro" | "vast", "interval": "month" | "year" } (interval defaults to month). Returns the Stripe-hosted checkout URL to redirect the browser to. 409 when a subscription is already active.',
         parameters: [accountParam],
       },
     },
@@ -419,7 +421,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Open the Stripe billing portal',
         description:
-          'Creates a Stripe billing-portal session for the account (account admins only) — plan changes and cancellation happen there. Returns the portal URL to redirect the browser to.',
+          "Creates a Stripe billing-portal session for the owner's subscription (account owner only) — plan changes and cancellation happen there. Returns the portal URL to redirect the browser to.",
         parameters: [accountParam],
       },
     },

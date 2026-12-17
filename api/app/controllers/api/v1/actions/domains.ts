@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
-import { planFor } from '#services/plans';
+import { planForAccount } from '#services/plans';
 import { DOMAIN } from '#start/env';
 import { membershipFor } from '#services/team';
 
@@ -46,7 +46,7 @@ export async function createDomain(context: HttpContext) {
     throw notAuthorized('Only account admins can manage domains');
   }
 
-  let plan = planFor(account);
+  let plan = await planForAccount(account);
 
   let input = await context.jsonApi.deserialize(CustomDomain);
   let hostname = String(input.attributes.hostname ?? '')

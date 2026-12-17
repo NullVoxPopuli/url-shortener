@@ -15,6 +15,7 @@ import { pageOf } from '#app/data/pagination';
 import { createLink, deleteLink, updateLink } from '#app/data/requests';
 
 import { LinksTable } from '../links-table.gts';
+import { UpgradeLink } from '../upgrade-link.gts';
 
 import type { LinkEditing } from '../links-table.gts';
 import type { Store } from '@warp-drive/core';
@@ -175,7 +176,7 @@ export default class LinkManager extends Component<Signature> {
                     <p class="warning">You've used your
                       {{billingDoc.data.plan.monthlyLinkLimit}}
                       links for this month.
-                      <a href="/pricing">Upgrade for more.</a></p>
+                      <UpgradeLink @billing={{billingDoc.data}}>Upgrade for more.</UpgradeLink></p>
                   {{else}}
                     <form
                       class="create-form"
@@ -230,8 +231,8 @@ export default class LinkManager extends Component<Signature> {
 
                   {{#if (hasNoEdits billingDoc.data)}}
                     <p class="muted">Your plan does not include link edits.
-                      <a href="/pricing">Upgrade to change destinations and
-                        expirations.</a></p>
+                      <UpgradeLink @billing={{billingDoc.data}}>Upgrade to change destinations and
+                        expirations.</UpgradeLink></p>
                   {{else if billingDoc.data.usage.editsRemaining}}
                     <p class="muted">{{billingDoc.data.usage.editsRemaining}}
                       link edits remaining this month</p>

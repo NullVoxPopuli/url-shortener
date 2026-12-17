@@ -36,6 +36,7 @@ export async function createNewAccount(options?: {
 
     user.name = faker.internet.username();
     account.name = faker.company.name();
+    account.isPersonal = true;
 
     user.useTransaction(trx);
     account.useTransaction(trx);

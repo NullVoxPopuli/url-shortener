@@ -8,6 +8,7 @@ function makeAccount(overrides?: Partial<Account>) {
   const account = new Account();
 
   account.isInternal = false;
+  account.isPersonal = true;
   account.stripePriceId = null;
   account.stripeSubscriptionStatus = null;
   Object.assign(account, overrides);
@@ -27,6 +28,17 @@ test.group('overridePlan', () => {
     assert.strictEqual(planFor(account).key, 'pro');
     assert.strictEqual(account.stripeSubscriptionStatus, 'active');
     assert.isFalse(account.isInternal);
+  });
+
+  test('paid plans go on the personal account, not on an additional account', async () => {
+    const account = makeAccount({ isPersonal: false });
+
+    try {
+      await overridePlan(account, 'pro');
+      assert.fail('expected a throw');
+    } catch (error) {
+      assert.include((error as Error).message, 'not a personal account');
+    }
   });
 
   test('internal sets the unlimited plan', async () => {

@@ -20,7 +20,7 @@ export default class PlanSet extends BaseCommand {
   async run() {
     const { default: Account } = await import('#models/account');
     const { overridePlan } = await import('#services/plan_override');
-    const { planFor } = await import('#services/plans');
+    const { planForAccount } = await import('#services/plans');
 
     let account = await Account.find(this.account);
 
@@ -35,8 +35,8 @@ export default class PlanSet extends BaseCommand {
 
     await overridePlan(account, this.plan);
 
-    this.logger.success(
-      `${account.name} (${account.id}) is now on the "${planFor(account).name}" plan`
-    );
+    let plan = await planForAccount(account);
+
+    this.logger.success(`${account.name} (${account.id}) is now on the "${plan.name}" plan`);
   }
 }

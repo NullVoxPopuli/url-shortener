@@ -15,6 +15,12 @@ export const OVERRIDABLE_PLAN_KEYS = [
 export async function overridePlan(account: Account, planKey: string) {
   const paid = PLANS.find((plan) => plan.key === planKey);
 
+  if (paid && !account.isPersonal) {
+    throw new Error(
+      `${account.name} is not a personal account. Its owner's personal account sets its plan.`
+    );
+  }
+
   if (paid) {
     account.isInternal = false;
     account.stripePriceId = paid.prices.month.id;

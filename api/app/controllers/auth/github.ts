@@ -85,6 +85,7 @@ export default class GitHubController {
       user.oauth_github_token = token;
       user.name = name;
       account.name = name;
+      account.isPersonal = true;
 
       user.useTransaction(trx);
       account.useTransaction(trx);

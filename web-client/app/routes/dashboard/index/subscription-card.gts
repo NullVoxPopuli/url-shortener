@@ -5,6 +5,7 @@ import { on } from '@ember/modifier';
 import { openBillingPortal } from '#app/data/billing';
 
 import { formatDate } from '../format.ts';
+import { ownerName } from '../upgrade-link.gts';
 
 import type { BillingStatus, Overage } from '#app/data/types';
 
@@ -105,7 +106,8 @@ export class SubscriptionCard extends Component<Signature> {
       {{/if}}
 
       {{#unless (isInternal @billing)}}
-        <div class="card-actions">
+        {{#if @billing.canManageBilling}}
+          <div class="card-actions">
           {{#if @billing.hasActiveSubscription}}
             <button
               type="button"
@@ -118,7 +120,12 @@ export class SubscriptionCard extends Component<Signature> {
             <a href="/pricing" data-test-upgrade>Upgrade for more links, QR codes without
               a watermark, and custom domains</a>
           {{/if}}
-        </div>
+          </div>
+        {{else}}
+          <p class="muted" data-test-owner-pays>
+            {{ownerName @billing}}
+            holds this account. Ask them about billing or usage.</p>
+        {{/if}}
       {{/unless}}
     </section>
 

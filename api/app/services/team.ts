@@ -1,7 +1,7 @@
 import type Account from '#models/account';
 import AccountInvitation from '#models/account_invitation';
 import AccountMembership from '#models/account_membership';
-import { planFor } from './plans.js';
+import { planForAccount } from './plans.js';
 
 export async function membershipFor(userId: string, accountId: string) {
   return AccountMembership.query().where('user_id', userId).where('account_id', accountId).first();
@@ -12,7 +12,7 @@ export async function membershipFor(userId: string, accountId: string) {
  * The account admin does not count as a teammate.
  */
 export async function teamCapacity(account: Account) {
-  const plan = planFor(account);
+  const plan = await planForAccount(account);
   const limit = plan.teammates;
 
   const members = await AccountMembership.query().where('account_id', account.id);
