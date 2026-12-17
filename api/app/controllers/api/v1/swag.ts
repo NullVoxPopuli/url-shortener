@@ -104,13 +104,13 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
         parameters: [dynamicSegment('id'), accountParam],
         summary: 'Delete link',
         description:
-          "Deletes one of the account's links. 404 when there is nothing to delete. Accepts an API key with the `links:write` scope.",
+          "Deletes one of the account's links. 404 when there is nothing to delete. Members can delete only the links they made, and admins can delete any link (403 otherwise). Accepts an API key with the `links:write` scope.",
         security: [{ apiKey: [] }],
       },
       patch: {
         summary: 'Edit link',
         description:
-          "Changes the link's destination (`original`) and / or its expiration (`expiresAt`, ISO 8601 or null to clear). Accepts an API key with the `links:write` scope. Every change spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise).",
+          "Changes the link's destination (`original`) and / or its expiration (`expiresAt`, ISO 8601 or null to clear). Members can edit only the links they made, and admins can edit any link (403 otherwise). Each link's `canChange` attribute says whether the caller can edit and delete it. Accepts an API key with the `links:write` scope. Every change spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise).",
         security: [{ apiKey: [] }],
         parameters: [dynamicSegment('id'), accountParam, includeParam('ownedBy,createdBy')],
         responses: {

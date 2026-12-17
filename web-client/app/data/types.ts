@@ -105,6 +105,10 @@ export interface Link {
    * The link does not redirect.
    */
   isActive: boolean;
+  /**
+   * Whether the signed-in user can edit or delete this link.
+   */
+  canChange: boolean;
   [Type]: 'link';
 }
 

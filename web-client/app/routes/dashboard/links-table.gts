@@ -165,6 +165,7 @@ function watermarkOf(column: { config: object }) {
 }
 
 const ActionsCell: TOC<CellSignature<Link>> = <template>
+  {{#if @row.data.canChange}}
   {{#let (actionsOf @column) as |actions|}}
     {{#if actions.editing}}
       <Button
@@ -186,6 +187,7 @@ const ActionsCell: TOC<CellSignature<Link>> = <template>
       </Button>
     {{/if}}
   {{/let}}
+  {{/if}}
 </template>;
 
 interface Signature {

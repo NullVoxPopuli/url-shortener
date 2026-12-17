@@ -43,6 +43,7 @@ export const SCHEMAS = [
       { kind: 'field', name: 'updatedAt' },
       { kind: 'field', name: 'expiresAt' },
       { kind: 'field', name: 'isActive' },
+      { kind: 'field', name: 'canChange' },
       {
         kind: 'belongsTo',
         name: 'ownedBy',

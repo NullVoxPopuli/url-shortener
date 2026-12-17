@@ -1,14 +1,15 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import Link from '#models/link';
-import { notFound } from '#exceptions/api_errors';
+import { notAuthorized, notFound } from '#exceptions/api_errors';
 import { authenticateWithScope } from '#services/api_keys';
+import { canChangeLink } from '#services/link_permissions';
 
 export async function deleteLink(context: HttpContext) {
   let { request, response } = context;
 
   let id = request.param('id');
 
-  let { account } = await authenticateWithScope(context, 'links:write');
+  let { account, membership } = await authenticateWithScope(context, 'links:write');
 
   /**
    * Scoped to the caller's account: someone else's link 404s exactly
@@ -18,6 +19,10 @@ export async function deleteLink(context: HttpContext) {
 
   if (!link) {
     throw notFound('Link', id);
+  }
+
+  if (!canChangeLink(membership, link)) {
+    throw notAuthorized('Only the person who made this link, or an account admin, can change it');
   }
 
   await link.delete();
