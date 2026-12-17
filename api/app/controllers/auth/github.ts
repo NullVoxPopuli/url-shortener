@@ -74,36 +74,35 @@ export default class GitHubController {
     }
 
     /**
-     * We also need to make an account!
+     * The user, their personal account, and their admin membership exist
+     * together or not at all.
      */
-    let account!: Account;
-    await db.transaction(async (trx) => {
-      user = new User();
-      account = new Account();
+    return db.transaction(async (trx) => {
+      let created = new User();
+      let account = new Account();
 
-      user.oauth_github_id = githubId;
-      user.oauth_github_token = token;
-      user.name = name;
+      created.oauth_github_id = githubId;
+      created.oauth_github_token = token;
+      created.name = name;
       account.name = name;
       account.isPersonal = true;
 
-      user.useTransaction(trx);
+      created.useTransaction(trx);
       account.useTransaction(trx);
 
-      await user.related('account').associate(account);
-      await account.related('admin').associate(user);
+      /**
+       * Each associate() saves both sides, so no separate save() is needed.
+       */
+      await created.related('account').associate(account);
+      await account.related('admin').associate(created);
 
-      user.save();
-      account.save();
+      await AccountMembership.create(
+        { account_id: account.id, user_id: created.id, role: 'admin' },
+        { client: trx }
+      );
+
+      return created;
     });
-
-    await AccountMembership.ensure({
-      accountId: account.id,
-      userId: user!.id,
-      role: 'admin',
-    });
-
-    return user;
   }
 
   /**
