@@ -6,7 +6,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
 import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
-import { inactiveDomains } from '#services/custom_domains';
+import { planForAccount } from '#services/plans';
 
 export default class LinksController {
   /**
@@ -115,9 +115,13 @@ export default class LinksController {
     }
 
     if (link.domain) {
-      let inactive = await inactiveDomains(link.ownedBy);
+      let { customDomains } = await planForAccount(link.ownedBy);
+      let withStatus = await Link.query()
+        .withScopes((scopes) => scopes.withDomainStatus(customDomains))
+        .where('links.id', link.id)
+        .first();
 
-      if (inactive.has(link.domain)) return;
+      if (!withStatus?.$extras.domain_is_active) return;
     }
 
     return link;

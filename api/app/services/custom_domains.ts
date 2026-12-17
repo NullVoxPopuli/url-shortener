@@ -1,41 +1,29 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import type Account from '#models/account';
 import CustomDomain from '#models/custom_domain';
-import { planForAccount } from './plans.js';
+import Link from '#models/link';
 
 /**
- * The hostnames past the plan's domain limit, after a downgrade. The
- * oldest domains stay active, so an upgrade or a removed domain turns the
- * next one back on without a stored flag.
+ * Every link the API renders comes from here, so each one says whether
+ * its custom domain is active. `domainLimit` is the plan's `customDomains`.
  */
-export async function inactiveDomains(account: Account): Promise<Set<string>> {
-  const plan = await planForAccount(account);
-
-  if (plan.customDomains === null) return new Set();
-
-  const domains = await CustomDomain.query()
-    .where('account_id', account.id)
-    .orderBy('created_at', 'asc')
-    .orderBy('id', 'asc');
-
-  return new Set(domains.slice(plan.customDomains).map((domain) => domain.hostname));
+export function linksQuery(context: HttpContext, domainLimit: number | null) {
+  return context.jsonApi.query(Link).withScopes((scopes) => scopes.withDomainStatus(domainLimit));
 }
 
 /**
- * Serializers cannot query, so the actions load the set first.
+ * Every custom domain the API renders comes from here, so each one says
+ * whether it is active. `domainLimit` is the plan's `customDomains`.
  */
-const inactiveByRequest = new WeakMap<HttpContext, Set<string>>();
-
-export async function loadInactiveDomains(context: HttpContext, account: Account) {
-  const inactive = await inactiveDomains(account);
-
-  inactiveByRequest.set(context, inactive);
-
-  return inactive;
+export function domainsQuery(context: HttpContext, domainLimit: number | null) {
+  return context.jsonApi.query(CustomDomain).withScopes((scopes) => scopes.withStatus(domainLimit));
 }
 
-export function isDomainActive(context: HttpContext | undefined, hostname: string | null) {
-  if (!hostname || !context) return true;
+/**
+ * Renders a link after a write, read again so `?include=` and the domain
+ * status are in the response.
+ */
+export async function renderLink(context: HttpContext, link: Link, domainLimit: number | null) {
+  const fresh = await linksQuery(context, domainLimit).where('links.id', link.id).first();
 
-  return !inactiveByRequest.get(context)?.has(hostname);
+  return context.jsonApi.render(fresh ?? link);
 }

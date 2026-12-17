@@ -5,7 +5,8 @@ import LinkEdit from '#models/link_edit';
 import { notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
-import { loadInactiveDomains } from '#services/custom_domains';
+import { renderLink } from '#services/custom_domains';
+import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
 
 /**
@@ -32,14 +33,15 @@ export async function updateLink(context: HttpContext) {
     throw notFound('Link', id);
   }
 
-  await loadInactiveDomains(context, account);
+  let { customDomains } = await planForAccount(account);
+  let render = () => renderLink(context, link, customDomains);
 
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
   let changes = parseChanges(input.attributes);
 
   if (!changes.original && !changes.expiresAt) {
     // Nothing to change: no edit is spent.
-    return renderFresh(context, link);
+    return render();
   }
 
   let quota = await editQuotaForAccount(account);
@@ -74,13 +76,13 @@ export async function updateLink(context: HttpContext) {
 
   if (!link.$isDirty) {
     // Same values as before: no edit is spent.
-    return renderFresh(context, link);
+    return render();
   }
 
   await link.save();
   await edit.save();
 
-  return renderFresh(context, link);
+  return render();
 }
 
 /**
@@ -122,10 +124,4 @@ function parseChanges(attributes: Record<string, unknown>) {
   }
 
   return { original, expiresAt };
-}
-
-async function renderFresh(context: HttpContext, link: Link) {
-  let fresh = await context.jsonApi.query(Link).where('id', link.id).first();
-
-  return context.jsonApi.render(fresh ?? link);
 }

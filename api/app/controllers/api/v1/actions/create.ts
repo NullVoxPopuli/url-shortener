@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import { loadInactiveDomains } from '#services/custom_domains';
+import { renderLink } from '#services/custom_domains';
+import { planForAccount } from '#services/plans';
 import Link from '#models/link';
 import { glimdownOwner } from '#consts';
 import type User from '#models/user';
@@ -52,7 +53,7 @@ export async function createLinkFromValues(
       let link = await createUnmeteredLink(parsed);
 
       response.status(201);
-      return renderFresh(context, link);
+      return renderLink(context, link, null);
     }
 
     throw notAuthenticated('You are not logged in and / or did not provide an API key.');
@@ -64,30 +65,31 @@ export async function createLinkFromValues(
   if (canCreate) {
     let requestedDomain = values.domain ? String(values.domain).trim().toLowerCase() : null;
 
+    let { customDomains } = await planForAccount(account);
+
     if (requestedDomain) {
-      let inactive = await loadInactiveDomains(context, account);
-
-      if (inactive.has(requestedDomain)) {
-        throw paymentRequired(
-          'Payment required',
-          `${requestedDomain} is over your plan's custom domain limit`
-        );
-      }
-
       let owned = await CustomDomain.query()
-        .where('account_id', account.id)
-        .where('hostname', requestedDomain)
+        .withScopes((scopes) => scopes.withStatus(customDomains))
+        .where('custom_domains.account_id', account.id)
+        .where('custom_domains.hostname', requestedDomain)
         .first();
 
       if (!owned) {
         throw unprocessable(`${requestedDomain} is not one of your account's custom domains`);
+      }
+
+      if (!owned.$extras.is_active) {
+        throw paymentRequired(
+          'Payment required',
+          `${requestedDomain} is over your plan's custom domain limit`
+        );
       }
     }
 
     let link = await createMeteredLink(user, account.id, parsed, requestedDomain);
 
     response.status(201);
-    return renderFresh(context, link);
+    return renderLink(context, link, customDomains);
   }
 
   throw paymentRequired('Payment required', 'Monthly link limit reached');
@@ -117,15 +119,4 @@ async function createMeteredLink(
   await link.save();
 
   return link;
-}
-
-/**
- * Re-fetch through the include-aware query so the response honours
- * ?include= paths. The glimdown pseudo-owner may not have rows to
- * preload; the builder skips relations that are not loaded.
- */
-async function renderFresh(context: HttpContext, link: Link) {
-  let fresh = await context.jsonApi.query(Link).where('id', link.id).first();
-
-  return context.jsonApi.render(fresh ?? link);
 }

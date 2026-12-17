@@ -1,9 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import Link from '#models/link';
 import { notFound, unprocessable } from '#exceptions/api_errors';
 import { isUUID } from '#utils/uuid';
 import { authenticateWithScope } from '#services/api_keys';
-import { loadInactiveDomains } from '#services/custom_domains';
+import { linksQuery } from '#services/custom_domains';
+import { planForAccount } from '#services/plans';
 
 export async function showLink(context: HttpContext) {
   let { request } = context;
@@ -15,20 +15,19 @@ export async function showLink(context: HttpContext) {
     throw unprocessable('ID received is not a valid UUID');
   }
 
-  let link = await context.jsonApi
-    .query(Link)
-    .where('owned_by', account.id)
+  let { customDomains } = await planForAccount(account);
+
+  let link = await linksQuery(context, customDomains)
+    .where('links.owned_by', account.id)
     .withScopes((scopes) => {
       scopes.notExpired();
     })
-    .where('id', id)
+    .where('links.id', id)
     .first();
 
   if (!link) {
     throw notFound('Link', id);
   }
-
-  await loadInactiveDomains(context, account);
 
   return context.jsonApi.render(link);
 }
