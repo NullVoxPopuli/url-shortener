@@ -27,8 +27,9 @@ test.group('GET /:link', () => {
 
     let response = await get(client, link.id);
 
-    response.assertStatus(308);
+    response.assertStatus(302);
     response.assertHeader('location', link.original);
+    response.assertHeader('cache-control', 'no-store');
   });
 
   test('a visit is recorded', async ({ client }) => {
@@ -69,7 +70,7 @@ test.group('GET /:link', () => {
 
     let response = await get(client, link.encodedId);
 
-    response.assertStatus(308);
+    response.assertStatus(302);
     response.assertHeader('location', link.original);
   });
 
@@ -99,7 +100,7 @@ test.group('GET /:link', () => {
 
     let response = await get(client, link2.encodedId);
 
-    response.assertStatus(308);
+    response.assertStatus(302);
     response.assertHeader('location', link1.original);
   });
 });

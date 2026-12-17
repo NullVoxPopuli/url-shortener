@@ -171,7 +171,7 @@ test.group('Custom domains', (group) => {
       .headers({ Accept: 'text/html', Host: 'redirects.example.com' })
       .redirects(0);
 
-    hit.assertStatus(308);
+    hit.assertStatus(302);
     hit.assertHeader('location', 'https://emberjs.com/custom');
 
     // ...but not a default-domain link
