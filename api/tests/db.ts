@@ -51,12 +51,12 @@ export async function createNewAccount(options?: {
     await user.related('account').associate(account);
     await account.related('admin').associate(user);
 
-    user.save();
-    account.save();
+    // mirror signup: the creator is an admin member of their account
+    await AccountMembership.create(
+      { account_id: account.id, user_id: user.id, role: 'admin' },
+      { client: trx }
+    );
   });
-
-  // mirror signup: the creator is an admin member of their account
-  await AccountMembership.ensure({ accountId: account.id, userId: user.id, role: 'admin' });
 
   return { user, account };
 }
