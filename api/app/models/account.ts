@@ -100,6 +100,19 @@ export default class Account extends BaseModel {
     // If Stripe ever sends an unexpected status, treat it as not active.
     return ACTIVE_SUBSCRIPTION_STATUSES.has(this.stripeSubscriptionStatus);
   }
+  /**
+   * The account whose subscription sets this account's plan. One
+   * subscription, on the owner's personal account, covers every account
+   * that person owns. An internal account is its own plan.
+   */
+  async billingAccount(): Promise<Account> {
+    if (this.isPersonal || this.isInternal) return this;
+
+    const owner = await User.findOrFail(this.admin_id);
+
+    return Account.findOrFail(owner.account_id);
+  }
+
   get hasCustomDomain() {
     console.warn(`Custom domain not configured`);
     return false;

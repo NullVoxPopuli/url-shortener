@@ -7,6 +7,7 @@ export function makeBilling(overrides?: {
   used?: number;
   remaining?: number | null;
   hasActiveSubscription?: boolean;
+  canManageBilling?: boolean;
   cancelAtPeriodEnd?: boolean;
   linkEditsPerMonth?: number | null;
   linkExpiration?: boolean;
@@ -21,6 +22,7 @@ export function makeBilling(overrides?: {
     used = 0,
     remaining = 5,
     hasActiveSubscription = false,
+    canManageBilling = true,
     cancelAtPeriodEnd = false,
     linkEditsPerMonth = 0,
     linkExpiration = false,
@@ -33,6 +35,7 @@ export function makeBilling(overrides?: {
     id: 'account-1',
     isInternal: planKey === 'internal',
     hasActiveSubscription,
+    canManageBilling,
     stripe: {
       customerId: null,
       subscriptionId: null,

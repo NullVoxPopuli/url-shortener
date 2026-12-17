@@ -3,10 +3,10 @@ import { DateTime } from 'luxon';
 import type Account from '#models/account';
 import Link from '#models/link';
 import LinkEdit from '#models/link_edit';
-import { planFor } from './plans.js';
+import { planForAccount } from './plans.js';
 
 export async function quotaForAccount(account: Account) {
-  const plan = planFor(account);
+  const plan = await planForAccount(account);
   const periodStart = DateTime.utc().startOf('month');
   const [row] = await Link.query()
     .where('owned_by', account.id)
@@ -28,7 +28,7 @@ export async function quotaForAccount(account: Account) {
  * `limit` null means unlimited, 0 means the plan has no editing.
  */
 export async function editQuotaForAccount(account: Account) {
-  const plan = planFor(account);
+  const plan = await planForAccount(account);
   const limit = plan.linkEditsPerMonth;
   const periodStart = DateTime.utc().startOf('month');
   const [row] = await LinkEdit.query()

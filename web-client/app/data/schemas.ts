@@ -6,6 +6,7 @@ export const SCHEMAS = [
     fields: [
       { kind: 'field', name: 'isInternal' },
       { kind: 'field', name: 'hasActiveSubscription' },
+      { kind: 'field', name: 'canManageBilling' },
       { kind: 'object', name: 'stripe' },
       { kind: 'object', name: 'plan' },
       { kind: 'object', name: 'pendingDowngrade' },

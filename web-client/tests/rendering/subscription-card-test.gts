@@ -55,6 +55,24 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
     assert.dom('a[href="/pricing"]').doesNotExist();
   });
 
+  test('a teammate sees the plan, without billing actions', async function (assert) {
+    const billing = makeBilling({
+      planKey: 'pro',
+      planName: 'Pro',
+      monthlyLinkLimit: 1000,
+      remaining: 1000,
+      hasActiveSubscription: true,
+      canManageBilling: false,
+    });
+
+    await render(<template><SubscriptionCard @billing={{billing}} /></template>);
+
+    assert.dom('section').containsText('Pro');
+    assert.dom('[data-test-owner-pays]').hasText("The account owner's plan covers this account.");
+    assert.dom('button').doesNotExist();
+    assert.dom('a[href="/pricing"]').doesNotExist();
+  });
+
   test('a cancellation says so, with the end date', async function (assert) {
     const billing = makeBilling({
       planKey: 'essentials',

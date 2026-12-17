@@ -2,7 +2,6 @@ import type { HttpContext } from '@adonisjs/core/http';
 import env, { APP_ORIGIN } from '#start/env';
 import { notAuthorized, notFound } from '#exceptions/api_errors';
 import { JsonApiException } from '@evoactivity/jsonapi-adonis';
-import type Account from '#models/account';
 import { accountContext } from '#services/account_context';
 import { stripe } from '#services/stripe';
 import { getOrCreateStripeCustomerIdForAccount } from '#services/stripe_sync';
@@ -15,11 +14,6 @@ import {
   planForKey,
 } from '#services/plans';
 import { overagesFor } from '#services/downgrade_overages';
-
-function mustBeAccountAdmin(params: { userId: string; account: Account }) {
-  const { userId, account } = params;
-  return account.admin_id === userId;
-}
 
 /**
  * Shared prologue for the billing actions. Failures throw and render
@@ -39,15 +33,22 @@ async function accountForRequest(context: HttpContext, options?: { admin?: boole
     throw notFound('Account', String(context.request.input('accountId')));
   }
 
-  if (options?.admin && !mustBeAccountAdmin({ userId: user.id, account })) {
-    throw notAuthorized('Only the account admin can manage billing');
+  /**
+   * The owner's personal account pays for every account the owner
+   * owns, so only the owner can manage it.
+   */
+  const billing = await account.billingAccount();
+  const canManageBilling = billing.admin_id === user.id;
+
+  if (options?.admin && !canManageBilling) {
+    throw notAuthorized('Only the account owner can manage billing');
   }
 
-  return { user, account };
+  return { user, account, billing, canManageBilling };
 }
 
 export async function billingCheckout(context: HttpContext) {
-  const { user, account } = await accountForRequest(context, { admin: true });
+  const { user, account, billing } = await accountForRequest(context, { admin: true });
   const plan = planForKey(context.request.input('plan')) ?? PLANS[0];
   const requestedInterval = context.request.input('interval', 'month');
 
@@ -62,7 +63,7 @@ export async function billingCheckout(context: HttpContext) {
   const accountShortId = account.id.split('-')[0]!;
   const returnUrl = `${APP_ORIGIN}/${accountShortId}`;
 
-  if (account.hasActiveSubscription) {
+  if (billing.hasActiveSubscription) {
     throw new JsonApiException(
       {
         title: 'Subscription already active',
@@ -81,7 +82,7 @@ export async function billingCheckout(context: HttpContext) {
   }
 
   const customerId = await getOrCreateStripeCustomerIdForAccount({
-    account,
+    account: billing,
     userId: user.id,
   });
 
@@ -92,9 +93,9 @@ export async function billingCheckout(context: HttpContext) {
     success_url: successUrl.toString(),
     cancel_url: returnUrl,
     // Helps you correlate sessions to your own data when debugging.
-    client_reference_id: account.id,
+    client_reference_id: billing.id,
     metadata: {
-      accountId: account.id,
+      accountId: billing.id,
     },
   });
 
@@ -110,12 +111,12 @@ export async function billingCheckout(context: HttpContext) {
 }
 
 export async function billingStatus(context: HttpContext) {
-  const { account } = await accountForRequest(context);
+  const { account, billing, canManageBilling } = await accountForRequest(context);
   const [quota, edits] = await Promise.all([
     quotaForAccount(account),
     editQuotaForAccount(account),
   ]);
-  const downgrade = pendingDowngradeFor(account);
+  const downgrade = pendingDowngradeFor(billing);
   const pendingDowngrade = downgrade
     ? { ...downgrade, overages: await overagesFor(account, downgrade.plan) }
     : null;
@@ -125,19 +126,24 @@ export async function billingStatus(context: HttpContext) {
       type: 'billing-status',
       id: account.id,
       attributes: {
-        isInternal: account.isInternal,
-        hasActiveSubscription: account.hasActiveSubscription,
+        isInternal: billing.isInternal,
+        hasActiveSubscription: billing.hasActiveSubscription,
+        /**
+         * False for a teammate: the owner's subscription pays for the
+         * account, and only the owner can change it.
+         */
+        canManageBilling,
         stripe: {
-          customerId: account.stripeCustomerId,
-          subscriptionId: account.stripeSubscriptionId,
-          subscriptionStatus: account.stripeSubscriptionStatus,
-          priceId: account.stripePriceId,
-          interval: billingIntervalFor(account),
-          currentPeriodStart: account.stripeCurrentPeriodStart,
-          currentPeriodEnd: account.stripeCurrentPeriodEnd,
-          cancelAtPeriodEnd: account.stripeCancelAtPeriodEnd,
-          downgradedFromPriceId: account.stripeDowngradedFromPriceId,
-          downgradedUntil: account.stripeDowngradedUntil,
+          customerId: canManageBilling ? billing.stripeCustomerId : null,
+          subscriptionId: canManageBilling ? billing.stripeSubscriptionId : null,
+          subscriptionStatus: billing.stripeSubscriptionStatus,
+          priceId: billing.stripePriceId,
+          interval: billingIntervalFor(billing),
+          currentPeriodStart: billing.stripeCurrentPeriodStart,
+          currentPeriodEnd: billing.stripeCurrentPeriodEnd,
+          cancelAtPeriodEnd: billing.stripeCancelAtPeriodEnd,
+          downgradedFromPriceId: billing.stripeDowngradedFromPriceId,
+          downgradedUntil: billing.stripeDowngradedUntil,
         },
         /**
          * A downgrade in progress: `plan` stays until `at`, then the
@@ -154,21 +160,20 @@ export async function billingStatus(context: HttpContext) {
           editsUsed: edits.used,
           editsRemaining: edits.remaining,
         },
-        paymentMethod: {
-          brand: account.stripePaymentMethodBrand,
-          last4: account.stripePaymentMethodLast4,
-        },
-        lastSyncedAt: account.stripeLastSyncedAt?.toISO() ?? null,
+        paymentMethod: canManageBilling
+          ? { brand: billing.stripePaymentMethodBrand, last4: billing.stripePaymentMethodLast4 }
+          : { brand: null, last4: null },
+        lastSyncedAt: billing.stripeLastSyncedAt?.toISO() ?? null,
       },
     },
   };
 }
 
 export async function billingPortal(context: HttpContext) {
-  const { user, account } = await accountForRequest(context, { admin: true });
+  const { user, account, billing } = await accountForRequest(context, { admin: true });
 
   const customerId = await getOrCreateStripeCustomerIdForAccount({
-    account,
+    account: billing,
     userId: user.id,
   });
 

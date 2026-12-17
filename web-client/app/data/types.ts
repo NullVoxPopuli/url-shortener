@@ -42,6 +42,11 @@ export interface BillingStatus {
   id: string;
   isInternal: boolean;
   hasActiveSubscription: boolean;
+  /**
+   * The account owner's personal subscription pays for the account, so
+   * only the owner can change it.
+   */
+  canManageBilling: boolean;
   stripe: {
     customerId: string | null;
     subscriptionId: string | null;

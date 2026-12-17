@@ -105,7 +105,8 @@ export class SubscriptionCard extends Component<Signature> {
       {{/if}}
 
       {{#unless (isInternal @billing)}}
-        <div class="card-actions">
+        {{#if @billing.canManageBilling}}
+          <div class="card-actions">
           {{#if @billing.hasActiveSubscription}}
             <button
               type="button"
@@ -118,7 +119,10 @@ export class SubscriptionCard extends Component<Signature> {
             <a href="/pricing" data-test-upgrade>Upgrade for more links, QR codes without
               a watermark, and custom domains</a>
           {{/if}}
-        </div>
+          </div>
+        {{else}}
+          <p class="muted" data-test-owner-pays>The account owner's plan covers this account.</p>
+        {{/if}}
       {{/unless}}
     </section>
 

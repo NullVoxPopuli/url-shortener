@@ -4,7 +4,7 @@ import AccountMembership from '#models/account_membership';
 import User from '#models/user';
 import { notAuthenticated, notAuthorized, notFound } from '#exceptions/api_errors';
 import { accountContext } from './account_context.js';
-import { planFor } from './plans.js';
+import { planForAccount } from './plans.js';
 
 export const API_KEY_SCOPES = ['links:read', 'links:write'] as const;
 
@@ -17,7 +17,7 @@ export type ApiKeyScope = (typeof API_KEY_SCOPES)[number];
  * members. Expired keys do not count against the quota.
  */
 export async function apiKeyCapacity(account: Account) {
-  const plan = planFor(account);
+  const plan = await planForAccount(account);
   const limit = plan.apiKeys;
 
   const memberships = await AccountMembership.query().where('account_id', account.id);
