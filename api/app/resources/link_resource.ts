@@ -1,6 +1,7 @@
 import Link from '#models/link';
 import { DOMAIN } from '#start/env';
 import { JsonApiResource } from '@evoactivity/jsonapi-adonis';
+import { actingMembership, canChangeLink } from '#services/link_permissions';
 
 export default class LinkResource extends JsonApiResource<Link> {
   static model = () => Link;
@@ -9,9 +10,12 @@ export default class LinkResource extends JsonApiResource<Link> {
   static exposeRelationships = ['ownedBy', 'createdBy'];
 
   attributes() {
+    let membership = actingMembership(this.ctx);
+
     return {
       ...this.pick(['domain', 'original', 'visits', 'createdAt', 'updatedAt', 'expiresAt']),
       shortUrl: `https://${this.resource.domain ?? DOMAIN}/${this.resource.encodedId}`,
+      canChange: membership ? canChangeLink(membership, this.resource) : false,
     };
   }
 }

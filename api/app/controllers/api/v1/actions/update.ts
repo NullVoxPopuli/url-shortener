@@ -2,9 +2,10 @@ import { DateTime } from 'luxon';
 import type { HttpContext } from '@adonisjs/core/http';
 import Link from '#models/link';
 import LinkEdit from '#models/link_edit';
-import { notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
+import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
+import { canChangeLink } from '#services/link_permissions';
 import { isUUID } from '#utils/uuid';
 
 /**
@@ -18,7 +19,7 @@ export async function updateLink(context: HttpContext) {
   let { request } = context;
   let id = request.param('id');
 
-  let { user, account } = await authenticateWithScope(context, 'links:write');
+  let { user, account, membership } = await authenticateWithScope(context, 'links:write');
 
   if (!isUUID(id)) {
     throw unprocessable('ID received is not a valid UUID');
@@ -29,6 +30,10 @@ export async function updateLink(context: HttpContext) {
 
   if (!link) {
     throw notFound('Link', id);
+  }
+
+  if (!canChangeLink(membership, link)) {
+    throw notAuthorized('Only the person who made this link, or an account admin, can change it');
   }
 
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
