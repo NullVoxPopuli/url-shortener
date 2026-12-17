@@ -38,7 +38,6 @@
     "#validators/*": "./app/validators/*.js",
     "#providers/*": "./providers/*.js",
     "#policies/*": "./app/policies/*.js",
-    "#abilities/*": "./app/abilities/*.js",
     "#database/*": "./database/*.js",
     "#start/*": "./start/*.js",
     "#tests/*": "./tests/*.js",
@@ -81,7 +80,6 @@
   "dependencies": {
     "@adonisjs/ally": "^6.3.0",
     "@adonisjs/auth": "^10.1.0",
-    "@adonisjs/bouncer": "^4.0.1",
     "@adonisjs/core": "^7.5.0",
     "@adonisjs/cors": "^3.0.0",
     "@adonisjs/limiter": "^3.0.1",
