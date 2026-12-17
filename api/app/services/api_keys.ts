@@ -4,9 +4,7 @@ import AccountMembership from '#models/account_membership';
 import User from '#models/user';
 import { notAuthenticated, notAuthorized, notFound } from '#exceptions/api_errors';
 import { accountContext } from './account_context.js';
-import { actAs } from './link_permissions.js';
 import { planForAccount } from './plans.js';
-import { membershipFor } from './team.js';
 
 export const API_KEY_SCOPES = ['links:read', 'links:write'] as const;
 
@@ -42,7 +40,7 @@ export async function apiKeyCapacity(account: Account) {
 type Authenticated = {
   user: User;
   account: Account;
-  membership: AccountMembership;
+  membership: AccountMembership | null;
   viaApiKey: boolean;
 };
 
@@ -65,15 +63,11 @@ export async function maybeAuthenticateWithScope(
     let user = context.auth.use('web').user!;
     let account = await accountContext(context, user);
 
-    let membership = account ? await membershipFor(user.id, account.id) : null;
-
-    if (!account || !membership) {
+    if (!account) {
       throw notFound('Account', String(context.request.input('accountId')));
     }
 
-    actAs(context, membership);
-
-    return { user, account, membership, viaApiKey: false };
+    return { user, account, membership: null, viaApiKey: false };
   }
 
   if (!context.request.header('authorization')) {
@@ -107,8 +101,6 @@ export async function maybeAuthenticateWithScope(
   if (!account || !user) {
     throw notFound('Account', membership.account_id);
   }
-
-  actAs(context, membership);
 
   return { user, account, membership, viaApiKey: true };
 }

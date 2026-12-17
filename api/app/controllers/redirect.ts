@@ -117,6 +117,7 @@ export default class LinksController {
     if (link.domain) {
       let { customDomains } = await planForAccount(link.ownedBy);
       let withStatus = await Link.query()
+        .select('links.*')
         .withScopes((scopes) => scopes.withDomainStatus(customDomains))
         .where('links.id', link.id)
         .first();
