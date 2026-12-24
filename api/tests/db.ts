@@ -1,11 +1,12 @@
 import { test } from '@japa/runner';
 import { assert } from 'chai';
-import { BaseModel } from '@adonisjs/lucid/orm';
+import type { BaseModel } from '@adonisjs/lucid/orm';
 import db from '@adonisjs/lucid/services/db';
 import Account from '#models/account';
 import User from '#models/user';
 import { faker } from '@faker-js/faker';
 import Link from '#models/link';
+import AccountMembership from '#models/account_membership';
 
 export async function changedRecords(klass: typeof BaseModel, fn: () => unknown) {
   let beforeAll = await klass.all();
@@ -35,6 +36,7 @@ export async function createNewAccount(options?: {
 
     user.name = faker.internet.username();
     account.name = faker.company.name();
+    account.isPersonal = true;
 
     user.useTransaction(trx);
     account.useTransaction(trx);
@@ -49,8 +51,11 @@ export async function createNewAccount(options?: {
     await user.related('account').associate(account);
     await account.related('admin').associate(user);
 
-    user.save();
-    account.save();
+    // mirror signup: the creator is an admin member of their account
+    await AccountMembership.create(
+      { account_id: account.id, user_id: user.id, role: 'admin' },
+      { client: trx }
+    );
   });
 
   return { user, account };

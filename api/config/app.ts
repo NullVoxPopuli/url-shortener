@@ -1,16 +1,8 @@
-import env from '#start/env';
 import app from '@adonisjs/core/services/app';
-import { Secret } from '@adonisjs/core/helpers';
 import { defineConfig } from '@adonisjs/core/http';
 
-/**
- * The app key is used for encrypting cookies, generating signed URLs,
- * and by the "encryption" module.
- *
- * The encryption module will fail to decrypt data if the key is lost or
- * changed. Therefore it is recommended to keep the app key secure.
- */
-export const appKey = new Secret(env.get('APP_KEY'));
+import { DOMAIN } from '#start/env';
+import { isCloudflare } from '#utils/cloudflare';
 
 /**
  * The configuration settings used by the HTTP server
@@ -18,6 +10,20 @@ export const appKey = new Secret(env.get('APP_KEY'));
 export const http = defineConfig({
   generateRequestId: true,
   allowMethodSpoofing: false,
+
+  /**
+   * Which addresses in `X-Forwarded-For` are proxies, nearest first.
+   * The first address that is not a proxy is the visitor.
+   *
+   *   our domains:     visitor -> Cloudflare -> Heroku -> server
+   *   custom domains:  visitor -> Heroku -> server
+   *
+   * In development, apache is in Heroku's place.
+   *
+   * Heroku is also reachable without Cloudflare, so the second address
+   * is checked. Otherwise, a visitor could send a fake one.
+   */
+  trustProxy: (address, distance) => distance === 0 || (distance === 1 && isCloudflare(address)),
 
   /**
    * Enabling async local storage will let you access HTTP context
@@ -30,7 +36,7 @@ export const http = defineConfig({
    * defined inside the "config/session.ts" file.
    */
   cookie: {
-    domain: 'nvp.gg',
+    domain: `.${DOMAIN}`,
     path: '/',
     maxAge: '2h',
     httpOnly: true,

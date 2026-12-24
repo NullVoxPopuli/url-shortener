@@ -1,10 +1,32 @@
 import { DateTime } from 'luxon';
-import { BaseModel, column, belongsTo, beforeCreate, scope } from '@adonisjs/lucid/orm';
+import {
+  BaseModel,
+  beforeCreate,
+  beforeFetch,
+  beforeFind,
+  beforePaginate,
+  belongsTo,
+  column,
+  scope,
+} from '@adonisjs/lucid/orm';
 import Account from './account.js';
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
+import CustomDomain from './custom_domain.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
+
+/**
+ * At least 31, so that a link outlives the month it was deleted in:
+ * the monthly quotas count its row and its edits.
+ */
+const DAYS_TO_RESTORE = 31;
+
+/** The queries that asked for deleted links. */
+const includesDeleted = new WeakSet<object>();
+
+type LinkQuery = ModelQueryBuilderContract<typeof Link>;
 
 export default class Link extends BaseModel {
   @column({ isPrimary: true })
@@ -12,6 +34,12 @@ export default class Link extends BaseModel {
 
   @column()
   declare original: string;
+
+  /**
+   * null = the default short domain
+   */
+  @column()
+  declare domain: string | null;
 
   @column()
   declare visits: number;
@@ -24,6 +52,10 @@ export default class Link extends BaseModel {
 
   @column.dateTime()
   declare expiresAt: DateTime;
+
+  /** A deleted link can be restored until it is erased. */
+  @column.dateTime()
+  declare deletedAt: DateTime | null;
 
   @column()
   declare owned_by: string;
@@ -44,6 +76,37 @@ export default class Link extends BaseModel {
     link.id = randomUUID();
   }
 
+  /**
+   * Queries leave out deleted links by default, so that a query that
+   * forgets about them cannot redirect to one or show it.
+   */
+  @beforeFind()
+  @beforeFetch()
+  static hideDeleted(query: LinkQuery) {
+    if (!includesDeleted.has(query)) query.whereNull('links.deleted_at');
+  }
+
+  @beforePaginate()
+  static hideDeletedFromCount([countQuery, query]: [LinkQuery, LinkQuery]) {
+    // The count query is a clone, so only `query` is known here.
+    if (!includesDeleted.has(query)) countQuery.whereNull('links.deleted_at');
+  }
+
+  /** Links deleted before this moment are erased. */
+  static restorableSince() {
+    return DateTime.utc().minus({ days: DAYS_TO_RESTORE });
+  }
+
+  static withDeleted = scope((query) => {
+    includesDeleted.add(query);
+  });
+
+  /** Only the deleted links that can still be restored. */
+  static restorable = scope((query) => {
+    includesDeleted.add(query);
+    query.where('links.deleted_at', '>=', Link.restorableSince().toSQL()!);
+  });
+
   get encodedId() {
     return compressedUUID.encode(this.id);
   }
@@ -52,8 +115,61 @@ export default class Link extends BaseModel {
     query.where('owned_by', user.account_id);
   });
 
+  /**
+   * The status scopes below add one column each, so the query selects
+   * `links.*` itself.
+   *
+   * Adds `$extras.domain_is_active`: false when the link's custom domain
+   * is past the plan's domain limit, or no longer exists. `domainLimit`
+   * is the plan's `customDomains`, where null means no limit.
+   */
+  static withDomainStatus = scope((query, domainLimit: number | null) => {
+    if (domainLimit === null) {
+      query.select(query.client.raw('1 as domain_is_active'));
+
+      return;
+    }
+
+    CustomDomain.joinRanked(query, 'links.domain');
+    query.select(
+      query.client.raw(
+        'case when links.domain is null or ranked.position <= ? then 1 else 0 end as domain_is_active',
+        [domainLimit]
+      )
+    );
+  });
+
+  /**
+   * Adds `$extras.can_change` for the user. Until accounts have their own
+   * permission settings, a member can change only the links they made,
+   * and an admin can change every link of the account.
+   */
+  static withPermissions = scope((query, userId: string | null) => {
+    if (!userId) {
+      query.select(query.client.raw('0 as can_change'));
+
+      return;
+    }
+
+    query.select(
+      query.client.raw(
+        `case when exists (
+          select 1 from account_memberships as m
+          where m.account_id = links.owned_by
+            and m.user_id = ?
+            and (m.role = 'admin' or m.user_id = links.created_by)
+        ) then 1 else 0 end as can_change`,
+        [userId]
+      )
+    );
+  });
+
   static notExpired = scope((query) => {
-    query.whereNull('expiresAt').orWhereNot('expiresAt', '<', DateTime.utc().toSQLDate());
+    // Grouped: an ungrouped OR would let every account's unexpired
+    // links through the owner filter that precedes this scope.
+    query.where((group) => {
+      group.whereNull('expires_at').orWhere('expires_at', '>=', DateTime.utc().toSQLDate());
+    });
   });
 
   static expired = scope((query) => {

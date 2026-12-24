@@ -10,12 +10,15 @@ export default class CustomLink extends BaseModel {
   @column()
   declare name: string;
 
+  @column()
+  declare link_id: string;
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime;
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime;
 
-  @belongsTo(() => Link, { localKey: 'link_id' })
+  @belongsTo(() => Link, { foreignKey: 'link_id' })
   declare link: BelongsTo<typeof Link>;
 }

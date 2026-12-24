@@ -1,0 +1,116 @@
+import { InlineConfirmButton } from 'nvp.ui';
+
+import { formatDate } from '../format';
+
+import type { TOC } from '@ember/component/template-only';
+import type { ApiKey } from '#app/data/types';
+
+function scopeList(key: ApiKey) {
+  return key.scopes.join(', ');
+}
+
+function isExpired(key: ApiKey) {
+  return Boolean(key.expiresAt && new Date(key.expiresAt).getTime() < Date.now());
+}
+
+interface Signature {
+  Args: {
+    keys: ApiKey[];
+    isWorking?: boolean;
+    onRevoke: (key: ApiKey) => unknown;
+  };
+}
+
+const ApiKeyTable: TOC<Signature> = <template>
+  {{#if @keys.length}}
+    <table class="key-table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Scopes</th>
+          <th scope="col">Created</th>
+          <th scope="col">Last used</th>
+          <th scope="col">Expires</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each @keys as |key|}}
+          <tr>
+            <td>{{key.name}}</td>
+            <td><code>{{scopeList key}}</code></td>
+            <td>{{formatDate key.createdAt}}</td>
+            <td>
+              {{#if key.lastUsedAt}}
+                {{formatDate key.lastUsedAt}}
+              {{else}}
+                <span class="muted">Never</span>
+              {{/if}}
+            </td>
+            <td>
+              {{#if key.expiresAt}}
+                {{#if (isExpired key)}}
+                  <span class="warning">Expired {{formatDate key.expiresAt}}</span>
+                {{else}}
+                  {{formatDate key.expiresAt}}
+                {{/if}}
+              {{else}}
+                <span class="muted">Never</span>
+              {{/if}}
+            </td>
+            <td>
+              <InlineConfirmButton
+                @variant="danger"
+                @tooltip="Anything that uses this key stops working immediately"
+                @disabled={{if @isWorking "Working..."}}
+                @onConfirm={{fn @onRevoke key}}
+              >
+                Revoke
+              </InlineConfirmButton>
+            </td>
+          </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  {{else}}
+    <p class="muted">No API keys yet. Create one to use the links API from scripts, CI, or
+      other tools — see the API documentation for the endpoints.</p>
+  {{/if}}
+
+  <style scoped>
+    .key-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: var(--gap-3);
+    }
+
+    .key-table th,
+    .key-table td {
+      padding: var(--padding-2) var(--padding-3);
+      text-align: left;
+      border-bottom: var(--border-width) var(--border-style)
+        var(--border-color);
+    }
+
+    .key-table th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.7;
+    }
+
+    .key-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .muted {
+      opacity: 0.7;
+    }
+
+    .warning {
+      color: var(--color-danger);
+    }
+  </style>
+</template>;
+
+export default ApiKeyTable;

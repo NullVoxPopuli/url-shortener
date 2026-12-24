@@ -1,16 +1,23 @@
-import Link from '#models/link';
-import { render } from '#jsonapi/data';
+import { authenticateWithScope } from '#services/api_keys';
+import { linksQuery } from '#services/links';
+import { planForAccount } from '#services/plans';
 import type { HttpContext } from '@adonisjs/core/http';
 
 export async function listLinks(context: HttpContext) {
-  let { auth, response } = context;
+  let { user, account } = await authenticateWithScope(context, 'links:read');
 
-  let user = await auth.authenticate();
-  let links = await Link.query().withScopes((scopes) => {
-    scopes.visibleTo(user);
-    scopes.notExpired();
-  });
+  // Newest first, one page at a time: ?page[number]= and ?page[size]=
+  // (default size from config/jsonapi.ts). The document carries
+  // first / prev / next / last links and meta.page.
+  let { customDomains } = await planForAccount(account);
 
-  response.status(200);
-  return render.links(links);
+  let links = await linksQuery(context, { userId: user.id, domainLimit: customDomains })
+    .where('links.owned_by', account.id)
+    .withScopes((scopes) => {
+      scopes.notExpired();
+    })
+    .orderBy('links.created_at', 'desc')
+    .paginate(...context.jsonApi.page);
+
+  return context.jsonApi.render(links);
 }

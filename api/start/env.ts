@@ -43,10 +43,6 @@ const env = await Env.create(new URL('../', import.meta.url), {
   */
   GITHUB_CLIENT_ID: Env.schema.string(),
   GITHUB_CLIENT_SECRET: Env.schema.string(),
-  GOOGLE_CLIENT_ID: Env.schema.string(),
-  GOOGLE_CLIENT_SECRET: Env.schema.string(),
-  TWITTER_CLIENT_ID: Env.schema.string(),
-  TWITTER_CLIENT_SECRET: Env.schema.string(),
 
   /*
   |----------------------------------------------------------
@@ -54,6 +50,32 @@ const env = await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
   */
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
+
+  /*
+  |----------------------------------------------------------
+  | Stripe
+  |----------------------------------------------------------
+  |
+  | The API uses Stripe Checkout + webhooks. We intentionally keep a
+  | single "source of truth" sync function (called both after success
+  | redirects and from webhooks) to avoid split-brain states.
+  */
+  STRIPE_SECRET_KEY: Env.schema.string(),
+  STRIPE_WEBHOOK_SECRET: Env.schema.string(),
+
+  /**
+   * Where Stripe Checkout should send users after payment.
+   * Example: https://api.example.com/v1/billing/success
+   */
+  STRIPE_SUCCESS_URL: Env.schema.string(),
+
+  /**
+   * Heroku reserves the `HEROKU_` prefix, so this name avoids it.
+   * Create one with: heroku authorizations:create -s write
+   */
+  CUSTOM_DOMAINS_HEROKU_TOKEN: Env.schema.string.optionalWhen(
+    process.env.NODE_ENV !== 'production'
+  ),
 });
 
 export default env;
@@ -61,6 +83,12 @@ export default env;
 export const HOST = env.get('HOST');
 export const DOMAIN = env.get('DOMAIN');
 export const isPG = env.get('DB_CONNECTION') === 'postgres';
+const isProd = env.get('NODE_ENV') === 'production';
+export const APP_ORIGIN = isProd ? `https://app.${DOMAIN}` : `http://app.${DOMAIN}`;
+export const API_ORIGIN = isProd ? `https://api.${DOMAIN}` : `http://api.${DOMAIN}`;
+export const AUTH_ORIGIN = isProd ? `https://${DOMAIN}` : `http://${DOMAIN}`;
+
+export const isTestingStripe = !isProd && DOMAIN === 'nvp.local';
 
 // Probably just for testing
 export const API_DOMAIN = `api.${DOMAIN}:${env.get('PORT')}`;

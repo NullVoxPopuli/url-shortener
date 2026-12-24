@@ -1,7 +1,8 @@
-FROM node:22.6.0-alpine3.20 AS base
+FROM node:26.15.1-alpine3.25 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Node 25+ images no longer ship corepack.
+RUN npm install --global corepack@latest && corepack enable
 
 # All deps stage
 FROM base AS deps
