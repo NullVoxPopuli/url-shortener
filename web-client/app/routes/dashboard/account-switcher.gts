@@ -1,4 +1,5 @@
 import Component from '@glimmer/component';
+import { uniqueId } from '@ember/helper';
 import { service } from '@ember/service';
 
 import { Menu } from 'nvp.ui';
@@ -40,8 +41,10 @@ export class AccountSwitcher extends Component<Signature> {
   <template>
     <div class="account-switcher">
       {{#if this.hasMultiple}}
-        <Menu @variant="bare" as |menu|>
-          <menu.Trigger class="trigger" aria-label="Switch account">
+        {{#let (uniqueId) (uniqueId) as |labelId triggerId|}}
+        <span id={{labelId}} class="label">Account</span>
+        <Menu @variant="default" as |menu|>
+          <menu.Trigger id={{triggerId}} aria-labelledby="{{labelId}} {{triggerId}}">
             {{this.current.accountName}}
           </menu.Trigger>
 
@@ -56,23 +59,26 @@ export class AccountSwitcher extends Component<Signature> {
             {{/each}}
           </menu.Content>
         </Menu>
+        {{/let}}
       {{else}}
+        <span class="label">Account</span>
         <span class="single-account">{{this.current.accountName}}</span>
       {{/if}}
     </div>
 
     <style scoped>
       .account-switcher {
-        padding: var(--padding-2) 0;
+        display: flex;
+        align-items: center;
+        gap: var(--gap-2);
       }
 
-      .trigger {
-        width: 100%;
+      .label {
+        font-size: 0.85rem;
+        opacity: 0.7;
       }
 
       .single-account {
-        display: block;
-        padding: var(--padding-1) var(--padding-2);
         font-weight: 600;
       }
     </style>

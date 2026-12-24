@@ -1,6 +1,7 @@
 import Component from '@glimmer/component';
 import { fn } from '@ember/helper';
-import { on } from '@ember/modifier';
+
+import { InlineConfirmButton } from 'nvp.ui';
 
 import { formatDate } from '../format';
 
@@ -61,14 +62,14 @@ export default class ApiKeyTable extends Component<Signature> {
                 {{/if}}
               </td>
               <td>
-                <button
-                  type="button"
-                  class="danger-button"
-                  disabled={{@isWorking}}
-                  {{on "click" (fn @onRevoke key)}}
+                <InlineConfirmButton
+                  @variant="danger"
+                  @tooltip="Anything that uses this key stops working immediately"
+                  @disabled={{if @isWorking "Working..."}}
+                  @onConfirm={{fn @onRevoke key}}
                 >
                   Revoke
-                </button>
+                </InlineConfirmButton>
               </td>
             </tr>
           {{/each}}
@@ -103,20 +104,6 @@ export default class ApiKeyTable extends Component<Signature> {
 
       .key-table tbody tr:last-child td {
         border-bottom: none;
-      }
-
-      .danger-button {
-        color: var(--color-danger);
-        background: none;
-        border: var(--border-width) var(--border-style) var(--border-color);
-        border-radius: var(--radius);
-        padding: var(--padding-1) var(--padding-2);
-        cursor: pointer;
-      }
-
-      .danger-button:disabled {
-        opacity: 0.5;
-        cursor: default;
       }
 
       .muted {

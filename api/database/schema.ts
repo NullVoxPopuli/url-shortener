@@ -76,7 +76,7 @@ export class AccountSchema extends BaseModel {
   declare stripeLastSyncedAt: DateTime | null
   @column()
   declare stripePaymentMethodBrand: string | null
-  @column()
+  @column({ columnName: 'stripe_payment_method_last4' })
   declare stripePaymentMethodLast4: string | null
   @column()
   declare stripePriceId: string | null

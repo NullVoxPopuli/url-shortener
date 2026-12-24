@@ -1,5 +1,5 @@
 import Service from '@ember/service';
-import { click, render } from '@ember/test-helpers';
+import { click, find, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { PortalTargets } from 'ember-primitives';
@@ -31,7 +31,7 @@ module('Rendering | dashboard | AccountSwitcher', function (hooks) {
     );
 
     assert.dom('button').doesNotExist();
-    assert.dom().containsText('NullVoxPopuli');
+    assert.dom().hasText(/Account\s+NullVoxPopuli/);
   });
 
   test('multiple memberships open a menu of account links', async function (assert) {
@@ -49,6 +49,13 @@ module('Rendering | dashboard | AccountSwitcher', function (hooks) {
 
     // the trigger shows the active account
     assert.dom('button').hasText('NullVoxPopuli');
+
+    const labels = find('button')?.getAttribute('aria-labelledby')?.split(' ') ?? [];
+
+    assert.deepEqual(
+      labels.map((id) => document.getElementById(id)?.textContent?.trim()),
+      ['Account', 'NullVoxPopuli']
+    );
 
     await click('button');
 

@@ -3,7 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { fn } from '@ember/helper';
 import { on } from '@ember/modifier';
 
-import { Badge, Button } from 'nvp.ui';
+import { Badge, Button, InlineConfirmButton } from 'nvp.ui';
 import { Table } from 'nvp.ui/table';
 
 import { EditLinkForm } from './edit-link-form.gts';
@@ -177,14 +177,15 @@ const ActionsCell: TOC<CellSignature<Link>> = <template>
       </Button>
     {{/if}}
     {{#if actions.onDelete}}
-      <Button
+      <InlineConfirmButton
         class="delete-button"
         @variant="danger"
+        @tooltip="This cannot be undone"
         @disabled={{if actions.isDeleting "Working..."}}
-        @onClick={{fn actions.onDelete @row.data}}
+        @onConfirm={{fn actions.onDelete @row.data}}
       >
         Delete
-      </Button>
+      </InlineConfirmButton>
     {{/if}}
   {{/let}}
   {{/if}}
@@ -220,6 +221,7 @@ export class LinksTable extends Component<Signature> {
    * the QR cell, the handlers for the actions cell.
    */
   get columns(): TableColumn<Link>[] {
+    const { args } = this;
     const columns: TableColumn<Link>[] = [
       { key: 'shortUrl', name: 'Short link', Cell: ShortLinkCell },
       { key: 'qr', name: 'QR code', Cell: QrCell, watermark: this.args.watermark },
@@ -236,7 +238,10 @@ export class LinksTable extends Component<Signature> {
         Cell: ActionsCell,
         onDelete: this.args.onDelete,
         editing: this.args.editing,
-        isDeleting: this.args.isDeleting,
+        // Lazy, because new columns re-create every cell, and that closes an open confirm step.
+        get isDeleting() {
+          return args.isDeleting;
+        },
       });
     }
 

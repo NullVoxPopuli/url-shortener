@@ -27,6 +27,8 @@ export default class extends BaseSeeder {
           is_internal: true,
           is_personal: false,
         });
+      } else if (!existingAccount.isInternal) {
+        await existingAccount.useTransaction(trx).merge({ isInternal: true }).save();
       }
 
       if (!existingUser) {

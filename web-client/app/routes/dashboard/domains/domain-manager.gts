@@ -6,7 +6,7 @@ import { service } from '@ember/service';
 
 import { Request } from '@warp-drive/ember';
 import { dataFromEvent } from 'ember-primitives/components/form';
-import { Badge, Button } from 'nvp.ui';
+import { Badge, Button, InlineConfirmButton } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
@@ -59,10 +59,6 @@ export default class DomainManager extends Component<Signature> {
   };
 
   remove = async (domain: CustomDomain) => {
-    if (!window.confirm(`Remove ${domain.hostname}? Links on it will stop resolving.`)) {
-      return;
-    }
-
     this.isWorking = true;
     this.error = null;
 
@@ -70,6 +66,8 @@ export default class DomainManager extends Component<Signature> {
       await this.store.request(deleteDomain(domain, this.args.accountId));
     } catch (error) {
       this.error = messageFrom(error);
+
+      throw error;
     } finally {
       this.isWorking = false;
     }
@@ -118,14 +116,14 @@ export default class DomainManager extends Component<Signature> {
                       </td>
                       {{#if @isAdmin}}
                         <td>
-                          <button
-                            type="button"
-                            class="danger-button"
-                            disabled={{this.isWorking}}
-                            {{on "click" (fn this.remove domain)}}
+                          <InlineConfirmButton
+                            @variant="danger"
+                            @tooltip="Links on this domain stop resolving"
+                            @disabled={{if this.isWorking "Working..."}}
+                            @onConfirm={{fn this.remove domain}}
                           >
                             Remove
-                          </button>
+                          </InlineConfirmButton>
                         </td>
                       {{/if}}
                     </tr>
@@ -170,8 +168,6 @@ export default class DomainManager extends Component<Signature> {
 
     <style scoped>
       .page-shell {
-        width: min(100%, 56rem);
-        margin: 0 auto;
         display: grid;
         gap: var(--gap-4);
       }
@@ -238,20 +234,6 @@ export default class DomainManager extends Component<Signature> {
         border: var(--border-width) var(--border-style) var(--border-color);
         background: var(--color-page-background);
         color: var(--color-text);
-      }
-
-      .danger-button {
-        color: var(--color-danger);
-        background: none;
-        border: var(--border-width) var(--border-style) var(--border-color);
-        border-radius: var(--radius);
-        padding: var(--padding-1) var(--padding-2);
-        cursor: pointer;
-      }
-
-      .danger-button:disabled {
-        opacity: 0.5;
-        cursor: default;
       }
 
       .muted {

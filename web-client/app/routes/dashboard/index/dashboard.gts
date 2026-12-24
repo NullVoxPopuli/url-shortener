@@ -70,8 +70,6 @@ const Dashboard: TOC<Signature> = <template>
 
   <style scoped>
     .dashboard-shell {
-      width: min(100%, 56rem);
-      margin: 0 auto;
       display: grid;
       gap: var(--gap-4);
     }

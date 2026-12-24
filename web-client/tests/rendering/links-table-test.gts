@@ -1,6 +1,9 @@
-import { click, render } from '@ember/test-helpers';
+import { tracked } from '@glimmer/tracking';
+import { click, render, rerender, waitUntil } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
+
+import { setupTabster } from 'ember-primitives/tabster';
 
 import { LinksTable } from '#app/routes/dashboard/links-table.gts';
 import { makeLink } from '#test-helpers/fixtures';
@@ -9,6 +12,10 @@ import type { Link } from '#app/data/types';
 
 module('Rendering | dashboard | LinksTable', function (hooks) {
   setupRenderingTest(hooks);
+
+  hooks.beforeEach(function () {
+    return setupTabster(this);
+  });
 
   test('empty state', async function (assert) {
     const links: Link[] = [];
@@ -69,8 +76,53 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
     assert.dom('thead').containsText('Actions');
 
     await click('tbody button');
+    assert.verifySteps([], 'the first click only asks');
 
+    await click('[data-confirm]');
     assert.verifySteps(['delete:link-1']);
+  });
+
+  test('the confirm step stays open while the delete runs', async function (assert) {
+    class State {
+      @tracked isDeleting = false;
+    }
+
+    const state = new State();
+    const links = [makeLink()];
+    const { promise, reject } = Promise.withResolvers<void>();
+    const onDelete = () => {
+      state.isDeleting = true;
+
+      return promise;
+    };
+
+    await render(
+      <template>
+        <LinksTable
+          @links={{links}}
+          @watermark={{true}}
+          @onDelete={{onDelete}}
+          @isDeleting={{state.isDeleting}}
+        />
+      </template>
+    );
+
+    await click('.delete-button');
+
+    // Not awaited, because the click settles only after the request does.
+    const confirmed = click('[data-confirm]');
+
+    await waitUntil(() => state.isDeleting);
+    await rerender();
+
+    assert.dom('[aria-live]').hasText('Working…');
+
+    state.isDeleting = false;
+    reject(new Error('the server refused'));
+    await confirmed;
+
+    assert.dom('[data-confirm]').doesNotExist('a failed delete does not show "Done"');
+    assert.dom('.delete-button').exists();
   });
 
   test('a link on an inactive domain says it does not redirect', async function (assert) {

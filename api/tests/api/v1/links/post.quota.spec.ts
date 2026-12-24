@@ -2,6 +2,9 @@ import { test } from '@japa/runner';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
+import Account from '#models/account';
+import AccountMembership from '#models/account_membership';
+import { glimdownOwner } from '#consts';
 import { API_DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
 import { setup } from '#tests/helpers';
@@ -55,5 +58,38 @@ test.group('POST /v1/links [quota]', (group) => {
     let response = await post(user, client, { originalUrl: 'https://emberjs.com' });
 
     response.assertStatus(201);
+  });
+
+  test('the glimdown account is internal and has no link limit', async ({ client }) => {
+    let glimdown = await Account.findOrFail(glimdownOwner.id);
+    let { user } = await createNewAccount();
+
+    await AccountMembership.ensure({ accountId: glimdown.id, userId: user.id });
+
+    for (let i = 0; i < NO_SUBSCRIPTION_PLAN.monthlyLinkLimit; i++) {
+      await createLink(user, glimdown, `https://example.com/${i}`);
+    }
+
+    let created = await post(user, client, { originalUrl: 'https://emberjs.com' }).qs({
+      accountId: glimdown.id,
+    });
+
+    created.assertStatus(201);
+
+    let status = await client
+      .get(`http://${API_DOMAIN}/v1/billing/status`)
+      .qs({ accountId: glimdown.id })
+      .header('Accept', 'application/vnd.api+json')
+      .withGuard('web')
+      .loginAs(user);
+
+    status.assertStatus(200);
+
+    let { isInternal, plan, usage } = status.body().data.attributes;
+
+    assert.isTrue(Boolean(isInternal));
+    assert.strictEqual(plan.key, 'internal');
+    assert.isNull(plan.monthlyLinkLimit);
+    assert.isNull(usage.remaining);
   });
 });

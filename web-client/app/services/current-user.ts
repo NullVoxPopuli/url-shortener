@@ -1,7 +1,5 @@
-import { cached, tracked } from '@glimmer/tracking';
+import { tracked } from '@glimmer/tracking';
 import Service from '@ember/service';
-
-import { getPromiseState } from 'reactiveweb/get-promise-state';
 
 import config from '#config';
 import { shortAccountId } from '#utils/account';
@@ -27,19 +25,13 @@ interface CurrentUserResponse {
 }
 
 export default class CurrentUserService extends Service {
-  #refreshPromise = tracked<Promise<CurrentUserData | null > | undefined>(undefined);
+  /**
+   * Not derived from the promise with `getPromiseState`: that state is still
+   * loading when a route reads it right after the promise resolves.
+   */
+  @tracked user: CurrentUserData | null = null;
 
-  get state() {
-    return getPromiseState(this.#refreshPromise.value);
-  }
-
-  get user() {
-    return this.state.resolved;
-  }
-
-  get isLoading() {
-    return this.state.isLoading;
-  }
+  #refreshPromise: Promise<void> | undefined;
 
   get isAuthenticated() {
     return Boolean(this.user)
@@ -73,16 +65,15 @@ export default class CurrentUserService extends Service {
   }
 
   async loadFromRoute() {
-    if (!this.#refreshPromise.value) {
-      await this.refresh();
-    }
-
-    await this.#refreshPromise.value;
+    await (this.#refreshPromise ?? this.refresh());
   }
 
-  async refresh() {
-    this.#refreshPromise.value = this.fetchCurrentUser();
-    await this.#refreshPromise.value;
+  refresh() {
+    this.#refreshPromise = this.fetchCurrentUser().then((user) => {
+      this.user = user;
+    });
+
+    return this.#refreshPromise;
   }
 
   private async fetchCurrentUser(): Promise<CurrentUserData | null> {

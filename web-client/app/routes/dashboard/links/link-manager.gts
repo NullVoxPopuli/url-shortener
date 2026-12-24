@@ -126,10 +126,6 @@ export default class LinkManager extends Component<Signature> {
   };
 
   delete = async (link: Link) => {
-    if (!window.confirm(`Delete ${link.shortUrl}? This cannot be undone.`)) {
-      return;
-    }
-
     this.isWorking = true;
     this.error = null;
 
@@ -137,6 +133,8 @@ export default class LinkManager extends Component<Signature> {
       await this.store.request(deleteLink(link, this.args.accountId));
     } catch (error) {
       this.error = messageFrom(error);
+
+      throw error;
     } finally {
       this.isWorking = false;
     }
@@ -276,8 +274,6 @@ export default class LinkManager extends Component<Signature> {
 
     <style scoped>
       .page-shell {
-        width: min(100%, 56rem);
-        margin: 0 auto;
         display: grid;
         gap: var(--gap-4);
       }

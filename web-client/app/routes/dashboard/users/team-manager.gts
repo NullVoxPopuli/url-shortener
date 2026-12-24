@@ -1,11 +1,10 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { fn } from '@ember/helper';
-import { on } from '@ember/modifier';
 import { service } from '@ember/service';
 
 import { Request } from '@warp-drive/ember';
-import { Button } from 'nvp.ui';
+import { Button, InlineConfirmButton } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import {
@@ -59,16 +58,14 @@ export default class TeamManager extends Component<Signature> {
       await this.store.request(revokeInvitation(invitation));
     } catch (error) {
       this.error = messageFrom(error);
+
+      throw error;
     } finally {
       this.isWorking = false;
     }
   };
 
   remove = async (membership: Membership) => {
-    const name = membership.user?.name ?? 'this member';
-
-    if (!window.confirm(`Remove ${name} from the account?`)) return;
-
     this.isWorking = true;
     this.error = null;
 
@@ -76,6 +73,8 @@ export default class TeamManager extends Component<Signature> {
       await this.store.request(removeMembership(membership));
     } catch (error) {
       this.error = messageFrom(error);
+
+      throw error;
     } finally {
       this.isWorking = false;
     }
@@ -122,14 +121,14 @@ export default class TeamManager extends Component<Signature> {
                     {{#if @isAdmin}}
                       <td>
                         {{#if (isRemovable membership)}}
-                          <button
-                            type="button"
-                            class="danger-button"
-                            disabled={{this.isWorking}}
-                            {{on "click" (fn this.remove membership)}}
+                          <InlineConfirmButton
+                            @variant="danger"
+                            @tooltip="This member loses access to the account"
+                            @disabled={{if this.isWorking "Working..."}}
+                            @onConfirm={{fn this.remove membership}}
                           >
                             Remove
-                          </button>
+                          </InlineConfirmButton>
                         {{/if}}
                       </td>
                     {{/if}}
@@ -167,14 +166,14 @@ export default class TeamManager extends Component<Signature> {
                         <Button @onClick={{fn this.copy invitation}}>
                           Copy link
                         </Button>
-                        <button
-                          type="button"
-                          class="danger-button"
-                          disabled={{this.isWorking}}
-                          {{on "click" (fn this.revoke invitation)}}
+                        <InlineConfirmButton
+                          @variant="danger"
+                          @tooltip="The invitation link stops working"
+                          @disabled={{if this.isWorking "Working..."}}
+                          @onConfirm={{fn this.revoke invitation}}
                         >
                           Revoke
-                        </button>
+                        </InlineConfirmButton>
                       </span>
                     </li>
                   {{/each}}
@@ -205,8 +204,6 @@ export default class TeamManager extends Component<Signature> {
 
     <style scoped>
       .page-shell {
-        width: min(100%, 56rem);
-        margin: 0 auto;
         display: grid;
         gap: var(--gap-4);
       }
@@ -277,20 +274,6 @@ export default class TeamManager extends Component<Signature> {
       .invitation-actions {
         display: inline-flex;
         gap: var(--gap-2);
-      }
-
-      .danger-button {
-        color: var(--color-danger);
-        background: none;
-        border: var(--border-width) var(--border-style) var(--border-color);
-        border-radius: var(--radius);
-        padding: var(--padding-1) var(--padding-2);
-        cursor: pointer;
-      }
-
-      .danger-button:disabled {
-        opacity: 0.5;
-        cursor: default;
       }
 
       .invite-actions {

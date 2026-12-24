@@ -11,8 +11,6 @@ import type { TOC } from '@ember/component/template-only';
   <ApplicationShell>
     <:nav>
       <Navigation>
-        <AccountSwitcher @accountId={{@model.accountId}} />
-
         <NavigationList>
           <li><SidebarLink @href="/{{@model.accountSlug}}">Dashboard</SidebarLink></li>
         </NavigationList>
@@ -33,6 +31,7 @@ import type { TOC } from '@ember/component/template-only';
     </:headerLeft>
 
     <:headerRight>
+      <AccountSwitcher @accountId={{@model.accountId}} />
       <HeaderAuthActions />
       <ThemeToggle />
     </:headerRight>

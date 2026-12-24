@@ -77,10 +77,6 @@ export default class ApiKeyManager extends Component<Signature> {
   };
 
   revoke = async (key: ApiKey) => {
-    if (!window.confirm(`Revoke "${key.name}"? Anything using it stops working immediately.`)) {
-      return;
-    }
-
     this.isWorking = true;
     this.error = null;
 
@@ -92,6 +88,8 @@ export default class ApiKeyManager extends Component<Signature> {
       }
     } catch (error) {
       this.error = messageFrom(error);
+
+      throw error;
     } finally {
       this.isWorking = false;
     }
@@ -174,8 +172,6 @@ export default class ApiKeyManager extends Component<Signature> {
 
     <style scoped>
       .page-shell {
-        width: min(100%, 56rem);
-        margin: 0 auto;
         display: grid;
         gap: var(--gap-4);
       }
