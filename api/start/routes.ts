@@ -143,10 +143,13 @@ router
 router
   .group(() => {
     const github = () => import('#controllers/auth/github');
+    const google = () => import('#controllers/auth/google');
     const auth = () => import('#controllers/auth');
 
     router.get('/_/auth/github', [github, 'redirect']);
     router.get('/_/auth/callback/github', [github, 'callback']);
+    router.get('/_/auth/google', [google, 'redirect']);
+    router.get('/_/auth/callback/google', [google, 'callback']);
     router.get('/_/auth/me', [auth, 'me']);
     /**
      * POST, so that another site cannot log people out with a plain link

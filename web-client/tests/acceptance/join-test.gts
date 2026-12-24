@@ -5,7 +5,15 @@ import { setupApplicationTest } from 'ember-qunit';
 import config from '#config';
 import { setupApi } from '#test-helpers/api';
 
-const keepsInvitation = `${config.authOrigin}/_/auth/github?return_to=%2Fjoin%2Fabc`;
+const keepsInvitation = '?return_to=%2Fjoin%2Fabc';
+
+function assertLoginLinks(assert: Assert, query = '') {
+  for (const provider of ['github', 'google']) {
+    const href = `${config.authOrigin}/_/auth/${provider}${query}`;
+
+    assert.dom(`.oauth-link[href="${href}"]`).exists();
+  }
+}
 
 module('Acceptance | join', function (hooks) {
   setupApplicationTest(hooks);
@@ -18,12 +26,12 @@ module('Acceptance | join', function (hooks) {
     await visit('/join/abc');
 
     assert.strictEqual(currentURL(), '/auth/login?return_to=%2Fjoin%2Fabc');
-    assert.dom('.oauth-link').hasAttribute('href', keepsInvitation);
+    assertLoginLinks(assert, keepsInvitation);
 
     await click('a[href^="/auth/signup"]');
 
     assert.dom('h1').hasText('Signup');
-    assert.dom('.oauth-link').hasAttribute('href', keepsInvitation);
+    assertLoginLinks(assert, keepsInvitation);
   });
 
   test('a normal login has no page to return to', async function (assert) {
@@ -31,6 +39,6 @@ module('Acceptance | join', function (hooks) {
 
     await visit('/auth/login');
 
-    assert.dom('.oauth-link').hasAttribute('href', `${config.authOrigin}/_/auth/github`);
+    assertLoginLinks(assert);
   });
 });

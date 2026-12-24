@@ -10,7 +10,7 @@ interface Signature {
   Blocks: { default: [] };
 }
 
-export class GitHubLink extends Component<Signature> {
+export class OAuthLink extends Component<Signature> {
   @service declare router: RouterService;
 
   get href() {
