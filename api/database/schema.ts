@@ -172,6 +172,21 @@ export class CustomLinkSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class DeletedLinkSchema extends BaseModel {
+  static $columns = ['accountId', 'deletedAt', 'editsThisMonth', 'id', 'linkCreatedAt'] as const
+  $columns = DeletedLinkSchema.$columns
+  @column()
+  declare accountId: string
+  @column.dateTime()
+  declare deletedAt: DateTime
+  @column()
+  declare editsThisMonth: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare linkCreatedAt: DateTime
+}
+
 export class LinkEditSchema extends BaseModel {
   static $columns = ['accountId', 'createdAt', 'editedBy', 'id', 'linkId', 'previousExpiresAt', 'previousOriginal'] as const
   $columns = LinkEditSchema.$columns

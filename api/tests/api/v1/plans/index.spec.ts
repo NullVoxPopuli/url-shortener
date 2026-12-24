@@ -33,4 +33,27 @@ test.group('GET /v1/plans', (group) => {
     assert.strictEqual(vast.monthlyLinkLimit, PLANS[3].monthlyLinkLimit);
     assert.isTrue(vast.linkExpiration);
   });
+
+  test('each visitor behind the proxy has their own rate limit', async ({ client }) => {
+    const visit = (forwardedFor: string) =>
+      client
+        .get(`http://${API_DOMAIN}/v1/plans`)
+        .header('Accept', 'application/vnd.api+json')
+        .header('X-Forwarded-For', forwardedFor);
+
+    for (let i = 0; i < 30; i++) {
+      const response = await visit('203.0.113.1');
+
+      response.assertStatus(200);
+    }
+
+    const limited = await visit('203.0.113.1');
+    limited.assertStatus(429);
+
+    const spoofed = await visit('198.51.100.7, 203.0.113.1');
+    spoofed.assertStatus(429);
+
+    const other = await visit('203.0.113.2');
+    other.assertStatus(200);
+  });
 });

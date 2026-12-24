@@ -3,16 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { beforeCreate, BaseModel, column, hasMany, belongsTo } from '@adonisjs/lucid/orm';
 import User from './user.js';
 import AccountMembership from './account_membership.js';
+import { isActiveSubscriptionStatus } from '#services/plans';
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations';
-
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set([
-  // Stripe “active” statuses — grant access while payment is still recoverable.
-  // `unpaid` is excluded: all retry attempts are exhausted.
-  // `paused` is excluded: the subscription is intentionally suspended.
-  'active',
-  'trialing',
-  'past_due',
-]);
 
 export default class Account extends BaseModel {
   static selfAssignPrimaryKey = true;
@@ -95,10 +87,7 @@ export default class Account extends BaseModel {
   declare stripeDowngradedUntil: number | null;
 
   get hasActiveSubscription() {
-    if (!this.stripeSubscriptionStatus) return false;
-
-    // If Stripe ever sends an unexpected status, treat it as not active.
-    return ACTIVE_SUBSCRIPTION_STATUSES.has(this.stripeSubscriptionStatus);
+    return isActiveSubscriptionStatus(this.stripeSubscriptionStatus);
   }
   /**
    * The account whose subscription sets this account's plan. One

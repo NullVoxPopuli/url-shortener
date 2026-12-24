@@ -164,8 +164,22 @@ export function intervalForPriceId(plan: Plan, priceId: string | null): BillingI
   return BILLING_INTERVALS.find((interval) => plan.prices[interval].id === priceId) ?? null;
 }
 
+/**
+ * The Stripe statuses that give access to the plan.
+ *
+ * - `past_due` gives access, because Stripe still retries the payment.
+ * - An unknown status gives no access.
+ */
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due']);
+
+export function isActiveSubscriptionStatus(status: string | null | undefined) {
+  return Boolean(status && ACTIVE_SUBSCRIPTION_STATUSES.has(status));
+}
+
 interface PlanHolder {
   isInternal: boolean;
+  /** Stripe keeps the price on a canceled subscription, so the price alone does not give a plan. */
+  stripeSubscriptionStatus: string | null;
   stripePriceId: string | null;
   /**
    * After a downgrade: the plan paid for through `stripeDowngradedUntil`
@@ -181,7 +195,8 @@ function nowInSeconds() {
 
 export function isDowngradeGraceActive(account: PlanHolder, now = nowInSeconds()) {
   return Boolean(
-    account.stripeDowngradedFromPriceId &&
+    isActiveSubscriptionStatus(account.stripeSubscriptionStatus) &&
+      account.stripeDowngradedFromPriceId &&
       account.stripeDowngradedUntil !== null &&
       account.stripeDowngradedUntil !== undefined &&
       account.stripeDowngradedUntil > now
@@ -190,9 +205,12 @@ export function isDowngradeGraceActive(account: PlanHolder, now = nowInSeconds()
 
 /**
  * The price whose plan applies right now: the one paid for through the
- * downgrade date while that lasts, else the subscription's price.
+ * downgrade date while that lasts, else the subscription's price. Null
+ * without an active subscription.
  */
 export function effectivePriceId(account: PlanHolder, now = nowInSeconds()) {
+  if (!isActiveSubscriptionStatus(account.stripeSubscriptionStatus)) return null;
+
   return isDowngradeGraceActive(account, now)
     ? (account.stripeDowngradedFromPriceId ?? null)
     : account.stripePriceId;

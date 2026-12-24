@@ -12,7 +12,11 @@
 import limiter from '@adonisjs/limiter/services/main';
 import env from './env.js';
 
-export const throttle = limiter.define('global', () => {
+/**
+ * For data on public pages, which visitors read without a login.
+ * The anonymous `apiThrottle` quota is too low for them.
+ */
+export const publicThrottle = limiter.define('public', () => {
   return limiter.allowRequests(30).every('1 minute');
 });
 

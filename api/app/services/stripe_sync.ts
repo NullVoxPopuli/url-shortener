@@ -1,7 +1,12 @@
 import { DateTime } from 'luxon';
 import Account from '#models/account';
 import { stripe } from '#services/stripe';
-import { effectivePriceId, isDowngradeGraceActive, planRank } from '#services/plans';
+import {
+  effectivePriceId,
+  isActiveSubscriptionStatus,
+  isDowngradeGraceActive,
+  planRank,
+} from '#services/plans';
 import type Stripe from 'stripe';
 
 export type StripeSubCache =
@@ -135,7 +140,7 @@ export async function syncStripeDataToAccount(account: Account): Promise<StripeS
   const grace = downgradeGraceAfterSync(account, {
     priceId,
     currentPeriodEnd,
-    isActive: ACTIVE_STATUSES.has(subscription.status),
+    isActive: isActiveSubscriptionStatus(subscription.status),
   });
 
   const subData: StripeSubCache = {
@@ -168,8 +173,6 @@ export async function syncStripeDataToAccount(account: Account): Promise<StripeS
 
   return subData;
 }
-
-const ACTIVE_STATUSES = new Set(['active', 'trialing', 'past_due']);
 
 /**
  * Stripe applies a downgrade at once, but the period was paid at the

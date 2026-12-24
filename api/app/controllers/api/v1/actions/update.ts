@@ -5,6 +5,7 @@ import LinkEdit from '#models/link_edit';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
+import { parseDestination } from '#services/destination';
 import { renderLink } from '#services/links';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
@@ -105,11 +106,7 @@ function parseChanges(attributes: Record<string, unknown>) {
   if ('original' in attributes) {
     let raw = String(attributes.original ?? '');
 
-    if (!URL.canParse(raw)) {
-      throw unprocessable('Cannot parse URL, check the URL');
-    }
-
-    original = { value: new URL(raw).toString() };
+    original = { value: parseDestination(raw).toString() };
   }
 
   if ('expiresAt' in attributes) {

@@ -13,7 +13,7 @@ function version(name: string, callback: () => unknown) {
   return router.group(() => callback()).prefix(`/${name}`);
 }
 
-import { apiThrottle } from '#start/limiter';
+import { apiThrottle, publicThrottle } from '#start/limiter';
 import { forceMimeType } from '#middleware/require_jsonapi_mimetype';
 
 /**
@@ -24,7 +24,6 @@ router
     version('v1', () => {
       let links = () => import('#controllers/api/v1/links');
       let billing = () => import('#controllers/api/v1/billing');
-      let plans = () => import('#controllers/api/v1/plans');
       let accounts = () => import('#controllers/api/v1/accounts');
       let users = () => import('#controllers/api/v1/users');
 
@@ -91,10 +90,20 @@ router
       router.post('billing/checkout', [billing, 'checkout']);
       router.post('billing/portal', [billing, 'portal']);
       router.get('billing/status', [billing, 'status']);
-      router.get('plans', [plans, 'index']);
     });
   })
   .use([apiThrottle, forceMimeType])
+  .domain(`api.${DOMAIN}`);
+
+router
+  .group(() => {
+    version('v1', () => {
+      let plans = () => import('#controllers/api/v1/plans');
+
+      router.get('plans', [plans, 'index']);
+    });
+  })
+  .use([publicThrottle, forceMimeType])
   .domain(`api.${DOMAIN}`);
 
 /**

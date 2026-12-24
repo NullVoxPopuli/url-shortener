@@ -92,7 +92,11 @@ test.group('syncStripeDataToAccount', (group) => {
     const base = PLANS[0];
     const now = Math.floor(Date.now() / 1000);
     const { account } = await createNewAccount({
-      account: { stripeCustomerId: `cus_${randomUUID()}`, stripePriceId: pro.prices.month.id },
+      account: {
+        stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
+        stripePriceId: pro.prices.month.id,
+      },
     });
 
     await withSubscriptions([subscription(onPrice(base.prices.month.id, now + 1000))], () =>
@@ -107,11 +111,53 @@ test.group('syncStripeDataToAccount', (group) => {
     assert.deepEqual(pendingDowngradeFor(fresh), { plan: base, at: now + 1000 });
   });
 
+  test('a canceled subscription ends the plan', async () => {
+    const pro = PLANS[2];
+    const { account } = await createNewAccount({
+      account: {
+        stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
+        stripePriceId: pro.prices.month.id,
+      },
+    });
+    const canceled = subscription({
+      ...onPrice(pro.prices.month.id, 1790812800),
+      status: 'canceled',
+    });
+
+    await withSubscriptions([canceled], () => syncStripeDataToAccount(account));
+
+    const fresh = await Account.findOrFail(account.id);
+    assert.strictEqual(fresh.stripePriceId, pro.prices.month.id);
+    assert.strictEqual(planFor(fresh).key, 'none');
+  });
+
+  test('a cheaper plan after a cancellation is not a downgrade', async () => {
+    const base = PLANS[0];
+    const { account } = await createNewAccount({
+      account: {
+        stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'canceled',
+        stripePriceId: PLANS[2].prices.month.id,
+      },
+    });
+    const until = Math.floor(Date.now() / 1000) + 1000;
+
+    await withSubscriptions([subscription(onPrice(base.prices.month.id, until))], () =>
+      syncStripeDataToAccount(account)
+    );
+
+    const fresh = await Account.findOrFail(account.id);
+    assert.strictEqual(planFor(fresh).key, 'base');
+    assert.isNull(fresh.stripeDowngradedFromPriceId);
+  });
+
   test('a second downgrade during the grace keeps the original plan', async () => {
     const now = Math.floor(Date.now() / 1000);
     const { account } = await createNewAccount({
       account: {
         stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
         stripePriceId: PLANS[1].prices.month.id,
         stripeDowngradedFromPriceId: PLANS[2].prices.month.id,
         stripeDowngradedUntil: now + 1000,
@@ -133,6 +179,7 @@ test.group('syncStripeDataToAccount', (group) => {
     const { account } = await createNewAccount({
       account: {
         stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
         stripePriceId: PLANS[0].prices.month.id,
         stripeDowngradedFromPriceId: PLANS[2].prices.month.id,
         stripeDowngradedUntil: now + 1000,
@@ -154,6 +201,7 @@ test.group('syncStripeDataToAccount', (group) => {
     const { account } = await createNewAccount({
       account: {
         stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
         stripePriceId: PLANS[0].prices.month.id,
         stripeDowngradedFromPriceId: PLANS[2].prices.month.id,
         stripeDowngradedUntil: now - 10,
@@ -175,6 +223,7 @@ test.group('syncStripeDataToAccount', (group) => {
     const { account } = await createNewAccount({
       account: {
         stripeCustomerId: `cus_${randomUUID()}`,
+        stripeSubscriptionStatus: 'active',
         stripePriceId: PLANS[0].prices.month.id,
         stripeDowngradedFromPriceId: PLANS[2].prices.month.id,
         stripeDowngradedUntil: now + 1000,
