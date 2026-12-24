@@ -124,6 +124,26 @@ h1 {
   text-decoration: none;
 }
 
+/* Google allows its logo only on a plain button, and the other logins must not stand out more */
+.oauth-link button {
+  align-items: center;
+  border-color: #747775;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+/* The site chrome makes every span white */
+.oauth-link button span {
+  color: inherit;
+}
+
+/* Twice, to win over the text size that nvp.ui gives its logos */
+.provider-mark.provider-mark {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* logout is a POST, but sits in the header among plain links */
 .logout-form {
   display: inline;

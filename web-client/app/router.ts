@@ -28,6 +28,7 @@ Router.map(function () {
     this.route('users');
     this.route('domains');
     this.route('api-keys');
+    this.route('logins');
     this.route('new-account');
   });
   // legacy entry point: forwards to the personal account

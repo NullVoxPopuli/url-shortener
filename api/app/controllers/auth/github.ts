@@ -10,18 +10,18 @@ export default class GitHubController extends OAuthController {
   protected provider = 'github' as const;
   protected idColumn = 'oauth_github_id' as const;
 
-  protected async findUser(ally: HttpContext['ally']) {
+  protected async identify(ally: HttpContext['ally']) {
     const { id, original } = await ally.use(this.provider).user();
 
     /**
      * GitHub's user id is numeric; normalize so it stores and
      * compares as a clean string (not "199018.0").
      */
-    const user = await this.findOrCreate(String(Number.parseInt(String(id), 10)), original.login);
+    return { id: String(Number.parseInt(String(id), 10)), name: original.login };
+  }
 
+  protected async afterProof(user: User) {
     await this.ensureSpecialGrants(user);
-
-    return user;
   }
 
   /**

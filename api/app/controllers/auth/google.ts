@@ -6,7 +6,7 @@ export default class GoogleController extends OAuthController {
   protected provider = 'google' as const;
   protected idColumn = 'oauth_google_id' as const;
 
-  protected async findUser(ally: HttpContext['ally']) {
+  protected async identify(ally: HttpContext['ally']) {
     const { id, name } = await ally.use(this.provider).user();
 
     /**
@@ -22,6 +22,6 @@ export default class GoogleController extends OAuthController {
      *
      * Google does not promise a name.
      */
-    return this.findOrCreate(id, name || 'Google user');
+    return { id, name: name || 'Google user' };
   }
 }
