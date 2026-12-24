@@ -285,6 +285,8 @@ export function verifyDomain(domain: CustomDomain, accountId?: string) {
     { resourcePath: `domains/${domain.id}/verify`, reload: true }
   );
 
+  // linksMode refuses a response whose related records are left out
+  init.url += '?include=account.admin';
   init.headers.set('Content-Type', 'application/vnd.api+json');
 
   return withReactiveResponse<CustomDomain>(scoped(init, accountId));

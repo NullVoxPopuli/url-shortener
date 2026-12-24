@@ -32,7 +32,10 @@ module('Unit | data | requests', function (hooks) {
     const init = verifyDomain(makeDomain(), 'acct-1');
 
     assert.strictEqual(init.method, 'POST');
-    assert.strictEqual(init.url, 'http://api.nvp.local/v1/domains/7/verify?accountId=acct-1');
+    assert.strictEqual(
+      init.url,
+      'http://api.nvp.local/v1/domains/7/verify?include=account.admin&accountId=acct-1'
+    );
   });
 
   test('updateLink is a PATCH with only the changed fields', async function (assert) {

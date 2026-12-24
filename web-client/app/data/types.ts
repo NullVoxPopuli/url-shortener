@@ -157,6 +157,8 @@ export interface CustomDomain {
   createdAt: string;
   /** Where the hostname's CNAME record must point. */
   cnameTarget: string;
+  /** Whether the last check found the CNAME record. */
+  isDnsVerified: boolean;
   /** False until the DNS and the certificate were ready in a check. */
   isVerified: boolean;
   /**

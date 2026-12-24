@@ -13,8 +13,6 @@ import { planForAccount } from '#services/plans';
 export default class LinksController {
   /**
    * @no-swagger
-   *
-   * TODO: scope to domain
    */
   async findLink({ view, request, response }: HttpContext) {
     const { id } = request.params();
@@ -45,12 +43,13 @@ export default class LinksController {
 
     if (!link) {
       /**
-       * Custom links may or may not be on a custom domain
+       * Two domains can use the same name
        */
-      let custom = await CustomLink.findBy({ name: id });
-      await custom?.load('link');
+      for (let custom of await CustomLink.query().where('name', id)) {
+        link = await this.getBestResult(custom.link_id, hostname);
 
-      link = custom?.link ?? undefined;
+        if (link) break;
+      }
     }
 
     if (!link) {

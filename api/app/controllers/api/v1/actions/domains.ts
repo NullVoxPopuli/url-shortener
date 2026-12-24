@@ -5,8 +5,8 @@ import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { planForAccount } from '#services/plans';
-import { domainsQuery, pointsAtTarget } from '#services/custom_domains';
-import { addToHeroku, hasCertificate, removeFromHeroku } from '#services/heroku_domains';
+import { domainsQuery, isAbandoned, pointsAtTarget } from '#services/custom_domains';
+import { addToHeroku, ensureCertificate, removeFromHeroku } from '#services/heroku_domains';
 import { DOMAIN } from '#start/env';
 import { membershipFor } from '#services/team';
 
@@ -82,15 +82,18 @@ export async function createDomain(context: HttpContext) {
 
   let taken = await CustomDomain.findBy({ hostname });
 
-  if (taken) {
+  if (taken && !isAbandoned(taken)) {
     throw unprocessable(`${hostname} is already in use`);
   }
 
   // A hostname that Heroku refuses must not stay claimed here.
   let domain = await db.transaction(async (trx) => {
+    await taken?.useTransaction(trx).delete();
+
     let created = await CustomDomain.create({ account_id: account.id, hostname }, { client: trx });
 
-    await addToHeroku(hostname);
+    // An abandoned claim already added the hostname to Heroku.
+    if (!taken) await addToHeroku(hostname);
 
     return created;
   });
@@ -133,19 +136,14 @@ export async function verifyDomain(context: HttpContext) {
   }
 
   if (!domain.verifiedAt) {
-    if (!(await pointsAtTarget(domain))) {
-      throw unprocessable(
-        `${domain.hostname} does not have a CNAME record for ${domain.cnameTarget} yet. DNS changes can take time to appear.`
-      );
+    let now = DateTime.utc();
+
+    domain.dnsVerifiedAt = (await pointsAtTarget(domain)) ? now : null;
+
+    if (domain.dnsVerifiedAt && (await ensureCertificate(domain.hostname))) {
+      domain.verifiedAt = now;
     }
 
-    if (!(await hasCertificate(domain.hostname))) {
-      throw unprocessable(
-        `The DNS for ${domain.hostname} is correct. Its certificate is not ready yet, which can take up to an hour.`
-      );
-    }
-
-    domain.verifiedAt = DateTime.utc();
     await domain.save();
   }
 

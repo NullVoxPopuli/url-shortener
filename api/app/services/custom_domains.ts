@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { resolveCname } from 'node:dns/promises';
 import type { HttpContext } from '@adonisjs/core/http';
 import CustomDomain from '#models/custom_domain';
@@ -8,6 +9,14 @@ import CustomDomain from '#models/custom_domain';
  */
 export function domainsQuery(context: HttpContext, domainLimit: number | null) {
   return context.jsonApi.query(CustomDomain).withScopes((scopes) => scopes.withStatus(domainLimit));
+}
+
+/**
+ * Anyone can add a hostname, so an unverified claim must not block the
+ * hostname's owner forever.
+ */
+export function isAbandoned(domain: CustomDomain) {
+  return !domain.verifiedAt && domain.createdAt < DateTime.utc().minus({ days: 7 });
 }
 
 export async function pointsAtTarget(domain: CustomDomain) {

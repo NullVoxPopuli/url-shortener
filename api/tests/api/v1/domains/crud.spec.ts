@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
+import CustomLink from '#models/custom_link';
 import CustomDomain from '#models/custom_domain';
 import { API_DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
@@ -91,6 +92,48 @@ test.group('Custom domains', (group) => {
     duplicate.assertStatus(422);
   });
 
+  test('an unverified claim is released to another account after a week', async ({ client }) => {
+    const squatter = await createNewAccount();
+    const owner = await createNewAccount();
+
+    await overridePlan(owner.account, 'essentials');
+
+    const claim = await CustomDomain.create({
+      account_id: squatter.account.id,
+      hostname: 'claimed.example.com',
+      createdAt: DateTime.utc().minus({ days: 6 }),
+    });
+
+    const early = await addDomain(client, owner.user, 'claimed.example.com');
+
+    early.assertStatus(422);
+
+    await claim.merge({ createdAt: DateTime.utc().minus({ days: 8 }) }).save();
+
+    const late = await addDomain(client, owner.user, 'claimed.example.com');
+
+    late.assertStatus(201);
+    assert.isNull(await CustomDomain.find(claim.id));
+    assert.notInclude(late.body().data.attributes.cnameTarget, claim.cnameLabel);
+  });
+
+  test('a verified claim is never released', async ({ client }) => {
+    const holder = await createNewAccount();
+    const other = await createNewAccount();
+
+    await overridePlan(other.account, 'essentials');
+    await CustomDomain.create({
+      account_id: holder.account.id,
+      hostname: 'kept.example.com',
+      createdAt: DateTime.utc().minus({ years: 1 }),
+      verifiedAt: DateTime.utc().minus({ years: 1 }),
+    });
+
+    const response = await addDomain(client, other.user, 'kept.example.com');
+
+    response.assertStatus(422);
+  });
+
   test('links can be created on an owned domain; shortUrl reflects it', async ({ client }) => {
     const { user, account } = await createNewAccount();
 
@@ -99,6 +142,18 @@ test.group('Custom domains', (group) => {
     const added = await addDomain(client, user, 'creation.example.com');
 
     added.assertStatus(201);
+
+    const early = await postLink(client, user, {
+      originalUrl: 'https://emberjs.com',
+      domain: 'creation.example.com',
+    });
+
+    early.assertStatus(422);
+    assert.include(early.body().errors[0].detail, 'is not set up yet');
+
+    await CustomDomain.query()
+      .where('hostname', 'creation.example.com')
+      .update({ verified_at: DateTime.utc().toSQL({ includeOffset: false }) });
 
     const response = await postLink(client, user, {
       originalUrl: 'https://emberjs.com',
@@ -184,8 +239,9 @@ test.group('Custom domains', (group) => {
     const own = await verify(user);
 
     foreign.assertStatus(404);
-    own.assertStatus(422);
-    assert.include(own.body().errors[0].detail, created.body().data.attributes.cnameTarget);
+    own.assertStatus(200);
+    assert.isFalse(own.body().data.attributes.isDnsVerified);
+    assert.isFalse(own.body().data.attributes.isVerified);
     const domain = await CustomDomain.findOrFail(id);
 
     assert.isNull(domain.verifiedAt);
@@ -274,6 +330,36 @@ test.group('Custom domains', (group) => {
       .headers({ Accept: 'text/html', Host: 'nvp.local' })
       .redirects(0);
 
+    crossed.assertStatus(404);
+  });
+
+  test('custom link names are scoped by host', async ({ client }) => {
+    const { user, account } = await createNewAccount();
+
+    await overridePlan(account, 'essentials');
+    await addDomain(client, user, 'names.example.com');
+
+    const onCustom = await createLink(user, account, {
+      original: 'https://emberjs.com/custom',
+      domain: 'names.example.com',
+    });
+    const onDefault = await createLink(user, account, 'https://emberjs.com/default');
+
+    await CustomLink.createMany([
+      { name: 'docs', link_id: onCustom.id },
+      { name: 'docs', link_id: onDefault.id },
+      { name: 'private', link_id: onCustom.id },
+    ]);
+
+    const visit = (name: string, host: string) =>
+      client.get(`/${name}`).headers({ Accept: 'text/html', Host: host }).redirects(0);
+
+    const custom = await visit('docs', 'names.example.com');
+    const fallback = await visit('docs', 'nvp.local');
+    const crossed = await visit('private', 'nvp.local');
+
+    custom.assertHeader('location', 'https://emberjs.com/custom');
+    fallback.assertHeader('location', 'https://emberjs.com/default');
     crossed.assertStatus(404);
   });
 });

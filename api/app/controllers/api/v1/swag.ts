@@ -316,7 +316,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Add a custom domain',
         description:
-          'Adds a custom domain for link creation (account admins only). Body is a { json:api } resource document: { "data": { "type": "custom-domain", "attributes": { "hostname": "links.example.com" } } }. Gated by the plan\'s domain limit (402 when full). Short links can then be created with a "domain" property.',
+          'Adds a custom domain for link creation (account admins only). Body is a { json:api } resource document: { "data": { "type": "custom-domain", "attributes": { "hostname": "links.example.com" } } }. Gated by the plan\'s domain limit (402 when full). Short links can be created with a "domain" property after the domain is verified. Another account can claim the hostname if it is still unverified after 7 days.',
         parameters: [accountParam],
       },
     },
@@ -331,7 +331,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: "Check a custom domain's setup",
         description:
-          "Checks that the hostname has a CNAME record for the domain's `cnameTarget`, and that its certificate is ready (account admins only). Sets `isVerified`, or answers 422 with what is missing.",
+          "Checks that the hostname has a CNAME record for the domain's `cnameTarget`, and that its certificate is ready (account admins only). Updates `isDnsVerified` and `isVerified`, which is true after both are ready.",
         parameters: [dynamicSegment('id'), accountParam],
       },
     },

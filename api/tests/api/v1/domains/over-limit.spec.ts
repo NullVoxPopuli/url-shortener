@@ -1,4 +1,5 @@
 import { test } from '@japa/runner';
+import { DateTime } from 'luxon';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
@@ -40,7 +41,11 @@ async function downgradedWithThreeDomains() {
   await overridePlan(account, 'pro');
 
   for (const hostname of [one, two, three]) {
-    await CustomDomain.create({ account_id: account.id, hostname });
+    await CustomDomain.create({
+      account_id: account.id,
+      hostname,
+      verifiedAt: DateTime.utc(),
+    });
   }
 
   const kept = await createLink(user, account, { domain: one });

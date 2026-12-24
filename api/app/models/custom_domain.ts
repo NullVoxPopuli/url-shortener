@@ -23,6 +23,10 @@ export default class CustomDomain extends BaseModel {
   declare createdAt: DateTime;
 
   @column.dateTime()
+  declare dnsVerifiedAt: DateTime | null;
+
+  /** Both the DNS and the certificate were ready. */
+  @column.dateTime()
   declare verifiedAt: DateTime | null;
 
   @column()

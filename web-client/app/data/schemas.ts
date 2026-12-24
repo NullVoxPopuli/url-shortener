@@ -111,6 +111,7 @@ export const SCHEMAS = [
     fields: [
       { kind: 'field', name: 'hostname' },
       { kind: 'field', name: 'cnameTarget' },
+      { kind: 'field', name: 'isDnsVerified' },
       { kind: 'field', name: 'isVerified' },
       { kind: 'field', name: 'createdAt' },
       { kind: 'field', name: 'isActive' },

@@ -26,6 +26,8 @@ function unverified(domains: CustomDomain[]) {
   return domains.filter((domain) => !domain.isVerified);
 }
 
+const AUTO_CHECK_EVERY = 30_000;
+
 interface Signature {
   Args: {
     accountId: string;
@@ -39,6 +41,9 @@ export default class DomainManager extends Component<Signature> {
 
   @tracked isWorking = false;
   @tracked error: string | null = null;
+  @tracked checkedIds = new Set<string>();
+
+  wasChecked = (domain: CustomDomain) => this.checkedIds.has(domain.id);
 
   add = async (event: SubmitEvent) => {
     event.preventDefault();
@@ -61,12 +66,31 @@ export default class DomainManager extends Component<Signature> {
     }
   };
 
+  check = async (domain: CustomDomain) => {
+    await this.store.request(verifyDomain(domain, this.args.accountId));
+    this.checkedIds = new Set([...this.checkedIds, domain.id]);
+  };
+
+  /**
+   * Leaves the buttons and messages alone, because the user did not ask
+   * for this check. The next one retries a failure.
+   */
+  autoCheck = async (domain: CustomDomain) => {
+    if (this.isWorking) return;
+
+    try {
+      await this.check(domain);
+    } catch (error) {
+      console.warn(error);
+    }
+  };
+
   verify = async (domain: CustomDomain) => {
     this.isWorking = true;
     this.error = null;
 
     try {
-      await this.store.request(verifyDomain(domain, this.args.accountId));
+      await this.check(domain);
     } catch (error) {
       this.error = messageFrom(error);
     } finally {
@@ -161,7 +185,10 @@ export default class DomainManager extends Component<Signature> {
                   <DomainSetup
                     @domain={{domain}}
                     @isWorking={{this.isWorking}}
+                    @wasChecked={{this.wasChecked domain}}
                     @onCheck={{this.verify}}
+                    @autoCheckEvery={{AUTO_CHECK_EVERY}}
+                    @onAutoCheck={{this.autoCheck}}
                   />
                 {{/each}}
               {{/if}}

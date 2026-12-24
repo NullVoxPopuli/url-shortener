@@ -84,6 +84,10 @@ export async function createLinkFromValues(
           `${requestedDomain} is over your plan's custom domain limit`
         );
       }
+
+      if (!owned.verifiedAt) {
+        throw unprocessable(`${requestedDomain} is not set up yet. Check its setup under Domains.`);
+      }
     }
 
     let link = await createMeteredLink(user, account.id, parsed, requestedDomain);

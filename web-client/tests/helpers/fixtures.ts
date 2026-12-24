@@ -91,6 +91,7 @@ export function makeDomain(overrides?: Partial<Record<keyof CustomDomain, unknow
     hostname: 'links.example.com',
     createdAt: '2026-08-09T12:00:00.000Z',
     cnameTarget: 'glimdown2-9f3a1c7e.domains.nvp.gg',
+    isDnsVerified: false,
     isVerified: false,
     isActive: true,
     ...overrides,
