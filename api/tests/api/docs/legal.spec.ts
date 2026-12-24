@@ -1,5 +1,4 @@
 import { test } from '@japa/runner';
-import { assert } from 'chai';
 import { DOMAIN } from '#start/env';
 import type { ApiClient } from '@japa/api-client';
 
@@ -29,7 +28,7 @@ test.group('GET docs legal pages', () => {
     response.assertTextIncludes('Fees, payment, and renewal');
     response.assertTextIncludes('app.nvp.gg');
     response.assertTextIncludes(`https://app.${DOMAIN}/pricing`);
-    assert.notInclude(response.text(), '[State]');
+    response.assertTextIncludes('State of Indiana');
     response.assertTextIncludes('Legalmattic');
   });
 });
