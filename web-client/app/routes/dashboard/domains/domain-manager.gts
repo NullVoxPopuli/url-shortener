@@ -8,9 +8,10 @@ import { Badge, Button, InlineConfirmButton } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
-import { createDomain, deleteDomain } from '#app/data/requests';
+import { createDomain, deleteDomain, verifyDomain } from '#app/data/requests';
 
 import { formatDate } from '../format';
+import { DomainSetup } from './domain-setup.gts';
 
 import type { Store } from '@warp-drive/core';
 import type { ReactiveDataDocument } from '@warp-drive/core/reactive';
@@ -19,6 +20,10 @@ import type { CustomDomain } from '#app/data/types';
 
 function hasInactive(domains: CustomDomain[]) {
   return domains.some((domain) => !domain.isActive);
+}
+
+function unverified(domains: CustomDomain[]) {
+  return domains.filter((domain) => !domain.isVerified);
 }
 
 interface Signature {
@@ -49,6 +54,19 @@ export default class DomainManager extends Component<Signature> {
     try {
       await this.store.request(createDomain(this.store, hostname, this.args.accountId));
       form.reset();
+    } catch (error) {
+      this.error = messageFrom(error);
+    } finally {
+      this.isWorking = false;
+    }
+  };
+
+  verify = async (domain: CustomDomain) => {
+    this.isWorking = true;
+    this.error = null;
+
+    try {
+      await this.store.request(verifyDomain(domain, this.args.accountId));
     } catch (error) {
       this.error = messageFrom(error);
     } finally {
@@ -106,10 +124,12 @@ export default class DomainManager extends Component<Signature> {
                       <td><code>{{domain.hostname}}</code></td>
                       <td>{{formatDate domain.createdAt}}</td>
                       <td>
-                        {{#if domain.isActive}}
+                        {{#if (not domain.isActive)}}
+                          <Badge @variant="danger">Inactive</Badge>
+                        {{else if domain.isVerified}}
                           Active
                         {{else}}
-                          <Badge @variant="danger">Inactive</Badge>
+                          Setup needed
                         {{/if}}
                       </td>
                       {{#if @isAdmin}}
@@ -135,9 +155,19 @@ export default class DomainManager extends Component<Signature> {
                   Upgrade, or remove a domain to turn the next one back on.
                 </p>
               {{/if}}
+
+              {{#if @isAdmin}}
+                {{#each (unverified doc.data) as |domain|}}
+                  <DomainSetup
+                    @domain={{domain}}
+                    @isWorking={{this.isWorking}}
+                    @onCheck={{this.verify}}
+                  />
+                {{/each}}
+              {{/if}}
             {{else}}
-              <p class="muted">No custom domains yet. Point a hostname's DNS at
-                nvp.gg, then add it here to shorten links on your own domain.</p>
+              <p class="muted">No custom domains yet. Add a hostname to shorten links on your own
+                domain. The DNS instructions appear after you add it.</p>
             {{/if}}
 
             {{#if @isAdmin}}

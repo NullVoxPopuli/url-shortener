@@ -1,9 +1,12 @@
+import { DateTime } from 'luxon';
+import db from '@adonisjs/lucid/services/db';
 import type { HttpContext } from '@adonisjs/core/http';
 import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { planForAccount } from '#services/plans';
-import { domainsQuery } from '#services/custom_domains';
+import { domainsQuery, pointsAtTarget } from '#services/custom_domains';
+import { addToHeroku, hasCertificate, removeFromHeroku } from '#services/heroku_domains';
 import { DOMAIN } from '#start/env';
 import { membershipFor } from '#services/team';
 
@@ -83,7 +86,14 @@ export async function createDomain(context: HttpContext) {
     throw unprocessable(`${hostname} is already in use`);
   }
 
-  let domain = await CustomDomain.create({ account_id: account.id, hostname });
+  // A hostname that Heroku refuses must not stay claimed here.
+  let domain = await db.transaction(async (trx) => {
+    let created = await CustomDomain.create({ account_id: account.id, hostname }, { client: trx });
+
+    await addToHeroku(hostname);
+
+    return created;
+  });
 
   let fresh = await domainsQuery(context, plan.customDomains)
     .where('custom_domains.id', domain.id)
@@ -92,6 +102,54 @@ export async function createDomain(context: HttpContext) {
   response.status(201);
 
   return context.jsonApi.render(fresh);
+}
+
+export async function verifyDomain(context: HttpContext) {
+  let { auth, request } = context;
+
+  let user = await auth.use('web').authenticate();
+  let id = request.param('id');
+
+  let account = await accountContext(context, user);
+
+  if (!account) {
+    throw notFound('Account', String(request.input('accountId')));
+  }
+
+  let membership = await membershipFor(user.id, account.id);
+
+  if (membership?.role !== 'admin') {
+    throw notAuthorized('Only account admins can manage domains');
+  }
+
+  let { customDomains } = await planForAccount(account);
+  let domain = await domainsQuery(context, customDomains)
+    .where('custom_domains.id', id)
+    .where('custom_domains.account_id', account.id)
+    .first();
+
+  if (!domain) {
+    throw notFound('CustomDomain', id);
+  }
+
+  if (!domain.verifiedAt) {
+    if (!(await pointsAtTarget(domain))) {
+      throw unprocessable(
+        `${domain.hostname} does not have a CNAME record for ${domain.cnameTarget} yet. DNS changes can take time to appear.`
+      );
+    }
+
+    if (!(await hasCertificate(domain.hostname))) {
+      throw unprocessable(
+        `The DNS for ${domain.hostname} is correct. Its certificate is not ready yet, which can take up to an hour.`
+      );
+    }
+
+    domain.verifiedAt = DateTime.utc();
+    await domain.save();
+  }
+
+  return context.jsonApi.render(domain);
 }
 
 export async function deleteDomain(context: HttpContext) {
@@ -118,6 +176,7 @@ export async function deleteDomain(context: HttpContext) {
     throw notFound('CustomDomain', id);
   }
 
+  await removeFromHeroku(domain.hostname);
   await domain.delete();
 
   response.status(200);

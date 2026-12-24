@@ -1,4 +1,4 @@
-import type { ApiKey, BillingStatus, Link, PlanResource } from '#app/data/types';
+import type { ApiKey, BillingStatus, CustomDomain, Link, PlanResource } from '#app/data/types';
 
 export function makeBilling(overrides?: {
   planKey?: string;
@@ -83,6 +83,18 @@ export function makeApiKey(overrides?: Partial<Record<keyof ApiKey, unknown>>): 
     expiresAt: null,
     ...overrides,
   } as unknown as ApiKey;
+}
+
+export function makeDomain(overrides?: Partial<Record<keyof CustomDomain, unknown>>): CustomDomain {
+  return {
+    id: '7',
+    hostname: 'links.example.com',
+    createdAt: '2026-08-09T12:00:00.000Z',
+    cnameTarget: 'glimdown2-9f3a1c7e.domains.nvp.gg',
+    isVerified: false,
+    isActive: true,
+    ...overrides,
+  } as unknown as CustomDomain;
 }
 
 export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link {

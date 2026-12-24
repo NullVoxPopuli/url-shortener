@@ -9,6 +9,8 @@ export default class CustomDomainResource extends JsonApiResource<CustomDomain> 
   attributes() {
     return {
       ...this.pick(['hostname', 'createdAt']),
+      cnameTarget: this.resource.cnameTarget,
+      isVerified: Boolean(this.resource.verifiedAt),
       /** Loaded by the `withStatus` scope, which `domainsQuery` applies. */
       isActive: Boolean(this.resource.$extras.is_active),
     };

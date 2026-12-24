@@ -67,6 +67,7 @@ router
 
       router.get('domains', [domains, 'index']).as('custom-domain.index');
       router.post('domains', [domains, 'create']).as('custom-domain.store');
+      router.post('domains/:id/verify', [domains, 'verify']).as('custom-domain.verify');
       router.delete('domains/:id', [domains, 'delete']).as('custom-domain.destroy');
 
       router.delete('memberships/:id', [memberships, 'delete']).as('membership.destroy');

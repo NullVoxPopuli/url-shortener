@@ -278,6 +278,18 @@ export function createDomain(store: Store, hostname: string, accountId?: string)
   );
 }
 
+export function verifyDomain(domain: CustomDomain, accountId?: string) {
+  const init = postQuery<CustomDomain>(
+    'custom-domain',
+    {},
+    { resourcePath: `domains/${domain.id}/verify`, reload: true }
+  );
+
+  init.headers.set('Content-Type', 'application/vnd.api+json');
+
+  return withReactiveResponse<CustomDomain>(scoped(init, accountId));
+}
+
 export function deleteDomain(domain: CustomDomain, accountId?: string) {
   return scoped(deleteRecord(domain, { resourcePath: 'domains' }), accountId);
 }

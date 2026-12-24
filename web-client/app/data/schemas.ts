@@ -110,6 +110,8 @@ export const SCHEMAS = [
     type: 'custom-domain',
     fields: [
       { kind: 'field', name: 'hostname' },
+      { kind: 'field', name: 'cnameTarget' },
+      { kind: 'field', name: 'isVerified' },
       { kind: 'field', name: 'createdAt' },
       { kind: 'field', name: 'isActive' },
       {

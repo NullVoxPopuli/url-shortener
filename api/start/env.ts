@@ -73,6 +73,14 @@ const env = await Env.create(new URL('../', import.meta.url), {
    * Example: https://api.example.com/v1/billing/success
    */
   STRIPE_SUCCESS_URL: Env.schema.string(),
+
+  /**
+   * Heroku reserves the `HEROKU_` prefix, so this name avoids it.
+   * Create one with: heroku authorizations:create -s write
+   */
+  CUSTOM_DOMAINS_HEROKU_TOKEN: Env.schema.string.optionalWhen(
+    process.env.NODE_ENV !== 'production'
+  ),
 });
 
 export default env;

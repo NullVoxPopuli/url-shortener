@@ -3,7 +3,8 @@ import { setupTest } from 'ember-qunit';
 
 import { checkout } from '@warp-drive/core/reactive';
 
-import { createLink, deleteLink, getLinks, updateLink } from '#app/data/requests';
+import { createLink, deleteLink, getLinks, updateLink, verifyDomain } from '#app/data/requests';
+import { makeDomain } from '#test-helpers/fixtures';
 import { pushLink } from '#test-helpers/store';
 
 import type { Store } from '@warp-drive/core';
@@ -25,6 +26,13 @@ module('Unit | data | requests', function (hooks) {
       'http://api.nvp.local/v1/links?accountId=acct-1&include=createdBy%2CownedBy'
     );
     assert.deepEqual(init.cacheOptions?.types, ['link']);
+  });
+
+  test('verifyDomain is a POST on the domain, scoped to the account', function (assert) {
+    const init = verifyDomain(makeDomain(), 'acct-1');
+
+    assert.strictEqual(init.method, 'POST');
+    assert.strictEqual(init.url, 'http://api.nvp.local/v1/domains/7/verify?accountId=acct-1');
   });
 
   test('updateLink is a PATCH with only the changed fields', async function (assert) {

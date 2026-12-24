@@ -1,18 +1,14 @@
 /**
- * Best-effort human message from a thrown request error:
- * JSON:API error documents first, then Error#message.
+ * The message from a JSON:API error document. Any other error is
+ * internal: its text is for developers, so it goes to the console.
  */
 export function messageFrom(error: unknown): string {
-  if (error && typeof error === 'object') {
-    const maybe = error as {
-      errors?: Array<{ title?: string; detail?: string }>;
-      message?: string;
-    };
-    const first = maybe.errors?.[0];
+  const { errors } = (error ?? {}) as { errors?: Array<{ title?: string; detail?: string }> };
+  const message = errors?.[0]?.detail ?? errors?.[0]?.title;
 
-    if (first?.detail ?? first?.title) return first.detail ?? first.title ?? '';
-    if (maybe.message) return maybe.message;
-  }
+  if (message) return message;
+
+  console.error(error);
 
   return 'Something went wrong. Try again.';
 }

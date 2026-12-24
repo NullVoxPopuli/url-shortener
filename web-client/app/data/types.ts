@@ -155,6 +155,10 @@ export interface CustomDomain {
   id: string;
   hostname: string;
   createdAt: string;
+  /** Where the hostname's CNAME record must point. */
+  cnameTarget: string;
+  /** False until the DNS and the certificate were ready in a check. */
+  isVerified: boolean;
   /**
    * False when the domain is over the plan's limit. Its links do not redirect.
    */

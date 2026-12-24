@@ -1,6 +1,9 @@
+import { randomBytes } from 'node:crypto';
+import string from '@adonisjs/core/helpers/string';
 import { DateTime } from 'luxon';
-import { BaseModel, belongsTo, column, scope } from '@adonisjs/lucid/orm';
+import { BaseModel, beforeCreate, belongsTo, column, scope } from '@adonisjs/lucid/orm';
 import Account from './account.js';
+import { DOMAIN } from '#start/env';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 
 export default class CustomDomain extends BaseModel {
@@ -18,6 +21,32 @@ export default class CustomDomain extends BaseModel {
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime;
+
+  @column.dateTime()
+  declare verifiedAt: DateTime | null;
+
+  @column()
+  declare cnameLabel: string;
+
+  /**
+   * Account names repeat, and so does the count after a removal. The
+   * random part makes the label unique to this claim, so a CNAME to it
+   * proves that the account controls the hostname's DNS.
+   */
+  @beforeCreate()
+  static async assignCnameLabel(domain: CustomDomain) {
+    const client = domain.$trx;
+    const account = await Account.findOrFail(domain.account_id, { client });
+    const existing = await CustomDomain.query({ client }).where('account_id', account.id);
+    // A DNS label has at most 63 characters.
+    const name = string.slug(account.name, { lower: true, strict: true }).slice(0, 40);
+
+    domain.cnameLabel = `${name}${existing.length + 1}-${randomBytes(4).toString('hex')}`;
+  }
+
+  get cnameTarget() {
+    return `${this.cnameLabel}.domains.${DOMAIN}`;
+  }
 
   /**
    * Joins `ranked`: each hostname's place in its account, oldest first.

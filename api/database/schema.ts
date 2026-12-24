@@ -139,16 +139,20 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class CustomDomainSchema extends BaseModel {
-  static $columns = ['accountId', 'createdAt', 'hostname', 'id'] as const
+  static $columns = ['accountId', 'cnameLabel', 'createdAt', 'hostname', 'id', 'verifiedAt'] as const
   $columns = CustomDomainSchema.$columns
   @column()
   declare accountId: string
+  @column()
+  declare cnameLabel: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare hostname: string
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare verifiedAt: DateTime | null
 }
 
 export class CustomLinkSchema extends BaseModel {

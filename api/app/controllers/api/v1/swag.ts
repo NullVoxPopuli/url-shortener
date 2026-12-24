@@ -327,6 +327,14 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
         parameters: [dynamicSegment('id')],
       },
     },
+    '/v1/domains/{id}/verify': {
+      post: {
+        summary: "Check a custom domain's setup",
+        description:
+          "Checks that the hostname has a CNAME record for the domain's `cnameTarget`, and that its certificate is ready (account admins only). Sets `isVerified`, or answers 422 with what is missing.",
+        parameters: [dynamicSegment('id'), accountParam],
+      },
+    },
     '/v1/billing/status': {
       get: {
         summary: 'Billing status',

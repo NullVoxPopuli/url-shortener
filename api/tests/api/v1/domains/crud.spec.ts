@@ -1,4 +1,5 @@
 import { test } from '@japa/runner';
+import { DateTime } from 'luxon';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
@@ -123,6 +124,91 @@ test.group('Custom domains', (group) => {
     });
 
     response.assertStatus(422);
+  });
+
+  test('the CNAME target has the account name, a number, and a random part', async ({ client }) => {
+    const { user, account } = await createNewAccount({ account: { name: "Zoë's Team" } });
+
+    await overridePlan(account, 'essentials');
+
+    const first = await addDomain(client, user, 'one.targets.example.com');
+    const second = await addDomain(client, user, 'two.targets.example.com');
+
+    assert.match(
+      first.body().data.attributes.cnameTarget,
+      /^zoes-team1-[0-9a-f]{8}\.domains\.nvp\.local$/
+    );
+    assert.match(second.body().data.attributes.cnameTarget, /^zoes-team2-/);
+    assert.isFalse(first.body().data.attributes.isVerified);
+  });
+
+  test('a target is not used again after a removal', async ({ client }) => {
+    const { user, account } = await createNewAccount({ account: { name: 'reuse' } });
+
+    await overridePlan(account, 'essentials');
+
+    const add = () => addDomain(client, user, 'reuse.example.com');
+    const before = await add();
+
+    await client
+      .delete(`http://${API_DOMAIN}/v1/domains/${before.body().data.id}`)
+      .headers(jsonHeaders)
+      .withGuard('web')
+      .loginAs(user);
+
+    const after = await add();
+
+    after.assertStatus(201);
+    assert.notStrictEqual(
+      after.body().data.attributes.cnameTarget,
+      before.body().data.attributes.cnameTarget
+    );
+  });
+
+  test('a domain without the CNAME record stays unverified', async ({ client }) => {
+    const { user, account } = await createNewAccount();
+    const outsider = await createNewAccount();
+
+    await overridePlan(account, 'essentials');
+
+    const created = await addDomain(client, user, 'no-record.invalid');
+    const id = created.body().data.id;
+    const verify = (as: User) =>
+      client
+        .post(`http://${API_DOMAIN}/v1/domains/${id}/verify`)
+        .headers(jsonHeaders)
+        .withGuard('web')
+        .loginAs(as);
+
+    const foreign = await verify(outsider.user);
+    const own = await verify(user);
+
+    foreign.assertStatus(404);
+    own.assertStatus(422);
+    assert.include(own.body().errors[0].detail, created.body().data.attributes.cnameTarget);
+    const domain = await CustomDomain.findOrFail(id);
+
+    assert.isNull(domain.verifiedAt);
+  });
+
+  test('checking a verified domain keeps it verified', async ({ client }) => {
+    const { user, account } = await createNewAccount();
+
+    await overridePlan(account, 'essentials');
+
+    const domain = await CustomDomain.create({
+      account_id: account.id,
+      hostname: 'verified.invalid',
+      verifiedAt: DateTime.utc(),
+    });
+    const response = await client
+      .post(`http://${API_DOMAIN}/v1/domains/${domain.id}/verify`)
+      .headers(jsonHeaders)
+      .withGuard('web')
+      .loginAs(user);
+
+    response.assertStatus(200);
+    assert.isTrue(response.body().data.attributes.isVerified);
   });
 
   test('deleting a domain is admin + account scoped', async ({ client }) => {

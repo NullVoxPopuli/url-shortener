@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { authenticatedAction } from '../base.js';
-import { createDomain, deleteDomain, listDomains } from './actions/domains.js';
+import { createDomain, deleteDomain, listDomains, verifyDomain } from './actions/domains.js';
 
 export default class DomainsController {
   /**
@@ -19,6 +19,15 @@ export default class DomainsController {
    */
   async create(context: HttpContext) {
     return authenticatedAction(context, createDomain);
+  }
+
+  /**
+   * @verify
+   * @summary check a custom domain's setup
+   * @description Checks the CNAME record and the certificate (account admins only).
+   */
+  async verify(context: HttpContext) {
+    return authenticatedAction(context, verifyDomain);
   }
 
   /**
