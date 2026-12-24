@@ -12,7 +12,7 @@ const docsOrigin = config.docsOrigin;
     <Hero>
     <div class="hero-content">
       <h1>nvp.gg</h1>
-      <em>The professional, <a href={{docsOrigin}}>API-first</a>, user-friendly, URL shortener</em>
+      <em><a href={{docsOrigin}}>API-first</a>, user-friendly URL shortener</em>
 
       <ShortenURLForm />
 
