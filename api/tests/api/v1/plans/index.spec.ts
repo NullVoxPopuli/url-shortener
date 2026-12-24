@@ -1,8 +1,15 @@
 import { test } from '@japa/runner';
 import { assert } from 'chai';
+import type { ApiClient } from '@japa/api-client';
 import { API_DOMAIN } from '#start/env';
 import { PLANS } from '#services/plans';
 import { setup } from '#tests/helpers';
+
+const visit = (client: ApiClient, forwardedFor: string) =>
+  client
+    .get(`http://${API_DOMAIN}/v1/plans`)
+    .header('Accept', 'application/vnd.api+json')
+    .header('X-Forwarded-For', forwardedFor);
 
 test.group('GET /v1/plans', (group) => {
   setup(group);
@@ -35,25 +42,48 @@ test.group('GET /v1/plans', (group) => {
   });
 
   test('each visitor behind the proxy has their own rate limit', async ({ client }) => {
-    const visit = (forwardedFor: string) =>
-      client
-        .get(`http://${API_DOMAIN}/v1/plans`)
-        .header('Accept', 'application/vnd.api+json')
-        .header('X-Forwarded-For', forwardedFor);
-
     for (let i = 0; i < 30; i++) {
-      const response = await visit('203.0.113.1');
+      const response = await visit(client, '203.0.113.1');
 
       response.assertStatus(200);
     }
 
-    const limited = await visit('203.0.113.1');
+    const limited = await visit(client, '203.0.113.1');
     limited.assertStatus(429);
 
-    const spoofed = await visit('198.51.100.7, 203.0.113.1');
+    const spoofed = await visit(client, '198.51.100.7, 203.0.113.1');
     spoofed.assertStatus(429);
 
-    const other = await visit('203.0.113.2');
+    const other = await visit(client, '203.0.113.2');
     other.assertStatus(200);
   });
+
+  for (const [version, edge, otherEdge] of [
+    ['IPv4', '172.64.0.1', '104.16.0.1'],
+    ['IPv6', '2606:4700::1', '2400:cb00::1'],
+  ]) {
+    test(`each visitor behind Cloudflare has their own rate limit [${version}]`, async ({
+      client,
+    }) => {
+      const visitor = version === 'IPv4' ? '203.0.113.10' : '2001:db8::10';
+
+      for (let i = 0; i < 30; i++) {
+        const response = await visit(client, `${visitor}, ${edge}`);
+
+        response.assertStatus(200);
+      }
+
+      const sameVisitor = await visit(client, `${visitor}, ${otherEdge}`);
+      sameVisitor.assertStatus(429);
+
+      const spoofed = await visit(client, `198.51.100.8, ${visitor}, ${edge}`);
+      spoofed.assertStatus(429);
+
+      const spoofedCloudflare = await visit(client, `172.64.0.9, ${visitor}, ${edge}`);
+      spoofedCloudflare.assertStatus(429);
+
+      const other = await visit(client, `203.0.113.11, ${edge}`);
+      other.assertStatus(200);
+    });
+  }
 });

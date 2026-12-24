@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app';
 import { defineConfig } from '@adonisjs/core/http';
 
 import { DOMAIN } from '#start/env';
+import { isCloudflare } from '#utils/cloudflare';
 
 /**
  * The configuration settings used by the HTTP server
@@ -11,14 +12,18 @@ export const http = defineConfig({
   allowMethodSpoofing: false,
 
   /**
-   * One proxy sits in front of the server:
-   * Heroku's router in production, apache in development.
+   * Which addresses in `X-Forwarded-For` are proxies, nearest first.
+   * The first address that is not a proxy is the visitor.
    *
-   * It appends the client's address to `X-Forwarded-For`.
-   * A client can send its own earlier entries,
-   * so only the entry from the proxy is trusted.
+   *   our domains:     visitor -> Cloudflare -> Heroku -> server
+   *   custom domains:  visitor -> Heroku -> server
+   *
+   * In development, apache is in Heroku's place.
+   *
+   * Heroku is also reachable without Cloudflare, so the second address
+   * is checked. Otherwise, a visitor could send a fake one.
    */
-  trustProxy: (_address, distance) => distance === 0,
+  trustProxy: (address, distance) => distance === 0 || (distance === 1 && isCloudflare(address)),
 
   /**
    * Enabling async local storage will let you access HTTP context
