@@ -26,7 +26,11 @@ test.group('CORS preflight', (group) => {
     });
   }
 
-  for (const origin of ['https://limber.glimdown.com', 'https://repl.nvp.gg']) {
+  for (const origin of [
+    'https://glimdown.com',
+    'https://limber.glimdown.com',
+    'https://repl.nvp.gg',
+  ]) {
     test(`${origin} can create a link, without credentials`, async ({ client }) => {
       const url = `http://${API_DOMAIN}/v1/links`;
       const preflight = await client
@@ -36,7 +40,7 @@ test.group('CORS preflight', (group) => {
         .header('Access-Control-Request-Headers', 'content-type');
 
       assert.strictEqual(preflight.status(), 204);
-      assert.strictEqual(preflight.header('access-control-allow-origin'), '*');
+      assert.strictEqual(preflight.header('access-control-allow-origin'), origin);
       assert.include(preflight.header('access-control-allow-headers') ?? '', 'content-type');
       assert.isUndefined(preflight.header('access-control-allow-credentials'));
 
@@ -48,8 +52,29 @@ test.group('CORS preflight', (group) => {
         .header('Content-Type', 'application/vnd.api+json');
 
       assert.strictEqual(response.status(), 201);
-      assert.strictEqual(response.header('access-control-allow-origin'), '*');
+      assert.strictEqual(response.header('access-control-allow-origin'), origin);
       assert.isUndefined(response.header('access-control-allow-credentials'));
+    });
+  }
+
+  for (const origin of [
+    'https://example.com',
+    'https://notglimdown.com',
+    'https://glimdown.com.example.com',
+    'https://evilrepl.nvp.gg',
+    'null',
+  ]) {
+    test(`${origin} is not allowed`, async ({ client }) => {
+      const url = `http://${API_DOMAIN}/v1/links`;
+      const preflight = await client
+        .options(url)
+        .header('Origin', origin)
+        .header('Access-Control-Request-Method', 'POST')
+        .header('Access-Control-Request-Headers', 'content-type');
+      const response = await client.get(url).header('Origin', origin);
+
+      assert.isUndefined(preflight.header('access-control-allow-origin'));
+      assert.isUndefined(response.header('access-control-allow-origin'));
     });
   }
 });
