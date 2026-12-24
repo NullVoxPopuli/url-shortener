@@ -6,7 +6,7 @@
 | The routes file is used for defining the HTTP routes.
 |
 */
-import { APP_ORIGIN, AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { AUTH_ORIGIN, DOMAIN } from '#start/env';
 import router from '@adonisjs/core/services/router';
 
 function version(name: string, callback: () => unknown) {
@@ -154,9 +154,6 @@ router
      * of cross-site POSTs.
      */
     router.post('/_/auth/logout', [auth, 'logout']);
-    router.get('/_/unauthenticated', ({ response }) => {
-      return response.redirect(`${APP_ORIGIN}/auth/login`);
-    });
   })
   .domain(new URL(AUTH_ORIGIN).hostname);
 

@@ -18,7 +18,7 @@
     "db:seed": "DB_CONNECTION=sqlite3 node ace db:seed",
     "test": "NODE_OPTIONS='--no-deprecation' node ace test",
     "test:watch": "NODE_OPTIONS='--no-deprecation' node ace test --watch",
-    "test:debug": "./test-debug.sh",
+    "test:debug": "PWDEBUG=console NODE_OPTIONS='--no-deprecation' node ace test browser --headed",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit"

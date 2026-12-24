@@ -12,10 +12,12 @@ export default class DashboardRedirectRoute extends Route {
   @service declare router: RouterService;
 
   beforeModel() {
-    if (!this.currentUser.isAuthenticated) {
+    const { personalAccountSlug } = this.currentUser;
+
+    if (!personalAccountSlug) {
       return this.router.replaceWith('auth.login');
     }
 
-    return this.router.replaceWith('dashboard', this.currentUser.personalAccountSlug!);
+    return this.router.replaceWith('dashboard', personalAccountSlug);
   }
 }

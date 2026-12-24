@@ -59,9 +59,8 @@ export default class GitHubController {
      * Access user info
      */
     const ghUser = await gh.user();
-    const accessToken = ghUser.token.token;
 
-    const user = await this.findOrCreate(ghUser.id, ghUser.original.login, accessToken);
+    const user = await this.findOrCreate(ghUser.id, ghUser.original.login);
 
     if (!user) {
       throw new Error('failed to find / create user');
@@ -75,7 +74,7 @@ export default class GitHubController {
     response.redirect(appUrl(session.pull('returnTo')));
   }
 
-  async findOrCreate(id: string | number, name: string, token: string) {
+  async findOrCreate(id: string | number, name: string) {
     /**
      * GitHub's user id is numeric; normalize so it stores and
      * compares as a clean string (not "199018.0").
@@ -97,7 +96,6 @@ export default class GitHubController {
       let account = new Account();
 
       created.oauth_github_id = githubId;
-      created.oauth_github_token = token;
       created.name = name;
       account.name = name;
       account.isPersonal = true;
