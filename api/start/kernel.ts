@@ -37,13 +37,3 @@ router.use([
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
 ]);
-
-/**
- * Named middleware collection must be explicitly assigned to
- * the routes or the routes group.
- */
-export const middleware = router.named({
-  jsonApi: () => import('@evoactivity/jsonapi-adonis/middleware'),
-  guest: () => import('#middleware/guest_middleware'),
-  auth: () => import('#middleware/auth_middleware'),
-});

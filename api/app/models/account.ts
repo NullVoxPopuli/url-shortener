@@ -113,11 +113,6 @@ export default class Account extends BaseModel {
     return Account.findOrFail(owner.account_id);
   }
 
-  get hasCustomDomain() {
-    console.warn(`Custom domain not configured`);
-    return false;
-  }
-
   @belongsTo(() => User, { foreignKey: 'admin_id' })
   declare admin: BelongsTo<typeof User>;
 

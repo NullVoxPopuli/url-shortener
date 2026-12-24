@@ -135,11 +135,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: wyvox/action-setup-pnpm@v3
-      # bug with ignore-scripts=true?
-      # - run: pnpm rebuild
-      - run: |
-          echo "Temporarily disabled"
-          # pnpm test
+      - run: pnpm test
         working-directory: web-client
 
   build:

@@ -2,6 +2,7 @@ import Service from '@ember/service';
 import { click, find, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
+
 import { PortalTargets } from 'ember-primitives';
 
 import { AccountSwitcher } from '#app/routes/dashboard/account-switcher.gts';

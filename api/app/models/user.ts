@@ -39,9 +39,6 @@ export default class User extends BaseModel {
   @column()
   declare oauth_github_id: string;
 
-  @column()
-  declare oauth_github_token: string;
-
   @beforeCreate()
   static assignUuid(user: User) {
     user.id ||= randomUUID();

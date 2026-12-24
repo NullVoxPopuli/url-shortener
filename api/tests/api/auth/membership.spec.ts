@@ -13,7 +13,7 @@ test.group('Auth | memberships', (group) => {
 
   test('signup creates an admin membership in the personal account', async () => {
     let controller = new GitHubController();
-    let user = await controller.findOrCreate('123456', 'someone', 'token');
+    let user = await controller.findOrCreate('123456', 'someone');
 
     assert.ok(user);
 
@@ -33,7 +33,7 @@ test.group('Auth | memberships', (group) => {
     };
 
     try {
-      await controller.findOrCreate('654321', 'half-made', 'token');
+      await controller.findOrCreate('654321', 'half-made');
       assert.fail('expected a throw');
     } catch (error) {
       assert.include((error as Error).message, 'membership insert failed');
@@ -47,7 +47,7 @@ test.group('Auth | memberships', (group) => {
 
   test('staff github ids get the staff flag + glimdown membership', async () => {
     let controller = new GitHubController();
-    let user = await controller.findOrCreate('199018', 'NullVoxPopuli', 'token');
+    let user = await controller.findOrCreate('199018', 'NullVoxPopuli');
 
     assert.ok(user);
 

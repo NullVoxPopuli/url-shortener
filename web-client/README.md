@@ -1,57 +1,31 @@
 # web-client
 
-This README outlines the details of collaborating on this Ember application.
-A short introduction of this app could easily go here.
+The dashboard at `app.nvp.gg`: an Ember app, built with Vite. It gets its data from the API in [`../api`](../api).
 
-## Prerequisites
+## Development
 
-You will need the following things properly installed on your computer.
+Set up the hosts and the proxy from the [root README](../README.md#development) first. Then, from the root of the repository:
 
-- [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/)
-- [pnpm](https://pnpm.io/)
-- [Ember CLI](https://cli.emberjs.com/release/)
-- [Google Chrome](https://google.com/chrome/)
+```bash
+pnpm install
+pnpm start
+```
 
-## Installation
+`pnpm start` runs the API and this app. Open http://app.nvp.local. The app itself listens on port 5002, but the login works only on `app.nvp.local`, because the session cookie belongs to `nvp.local`.
 
-- `git clone <repository-url>` this repository
-- `cd web-client`
-- `pnpm install`
+## Checks
 
-## Running / Development
+Run these in `web-client`:
 
-- `pnpm start`
-- Visit your app at [http://localhost:4200](http://localhost:4200).
-- Visit your tests at [http://localhost:4200/tests](http://localhost:4200/tests).
+```bash
+pnpm lint        # ESLint. `pnpm lint --fix` fixes what it can
+pnpm typecheck   # types
+pnpm test        # builds the tests and runs them in Chrome
+```
 
-### Code Generators
+## Layout
 
-Make use of the many generators for code, try `ember help generate` for more details
-
-### Running Tests
-
-- `pnpm test`
-- `pnpm test:ember --server`
-
-### Linting
-
-- `pnpm lint`
-- `pnpm lint:fix`
-
-### Building
-
-- `pnpm ember build` (development)
-- `pnpm build` (production)
-
-### Deploying
-
-Specify what it takes to deploy your app.
-
-## Further Reading / Useful Links
-
-- [ember.js](https://emberjs.com/)
-- [ember-cli](https://cli.emberjs.com/release/)
-- Development Browser Extensions
-  - [ember inspector for chrome](https://chrome.google.com/webstore/detail/ember-inspector/bmdblncegkenkacieihfhpjfppoconhi)
-  - [ember inspector for firefox](https://addons.mozilla.org/en-US/firefox/addon/ember-inspector/)
+- `app/routes/`: one folder for each route, with `+route.ts` and `+template.gts`. `app/app.ts` maps the folders to Ember's names.
+- `app/data/requests.ts`: every request to the API.
+- `app/data/schemas.ts` and `app/data/types.ts`: the shape of each resource. A change in one needs the same change in the other.
+- `tests/helpers/fixtures.ts`: example data for tests.
