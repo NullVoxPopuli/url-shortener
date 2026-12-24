@@ -6,7 +6,7 @@
   </div>
 
   <div class="right">
-    @if(auth.isAuthenticated)
+    @if(auth?.isAuthenticated)
       <a class="logout" href="https://app.{{ DOMAIN }}/auth/logout">Logout</a>
       <p>
         Hello {{ auth.user.name }}
