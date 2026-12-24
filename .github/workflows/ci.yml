@@ -127,7 +127,6 @@ jobs:
           PGSSLMODE: disable
           PORT: 5001
 
-
   tests_spa:
     name: SPA Tests
     timeout-minutes: 5
@@ -167,7 +166,7 @@ jobs:
         env:
           # Any other value makes the app call nvp.local instead of nvp.gg
           NODE_ENV: production
-      - run: pnpm dlx wrangler@4 pages deploy dist --project-name nvp-url-shortener --branch main
+      - run: pnpm dlx wrangler@4 pages deploy dist --project-name url-shortener-app --branch main
         working-directory: web-client
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
