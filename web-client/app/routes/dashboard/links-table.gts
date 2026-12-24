@@ -178,7 +178,7 @@ const ActionsCell: TOC<CellSignature<Link>> = <template>
       <InlineConfirmButton
         class="delete-button"
         @variant="danger"
-        @tooltip="This cannot be undone"
+        @tooltip="It stops redirecting. You can restore it for 31 days."
         @disabled={{if actions.isDeleting "Working..."}}
         @onConfirm={{fn actions.onDelete @row.data}}
       >

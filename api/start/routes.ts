@@ -36,6 +36,7 @@ router
       router.get('links/:id', [links, 'show']).as('link.show');
       router.patch('links/:id', [links, 'update']).as('link.update');
       router.delete('links/:id', [links, 'delete']).as('link.destroy');
+      router.post('links/:id/restore', [links, 'restore']).as('link.restore');
       router.get('links/:id/visits', [links, 'visits']).as('visit.index');
 
       let linkRelationships = () => import('#controllers/api/v1/link_relationships');

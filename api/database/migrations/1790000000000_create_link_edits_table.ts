@@ -11,7 +11,7 @@ export default class extends BaseSchema {
 
       /**
        * Denormalized from the link: the monthly edit quota is per
-       * account. `deleted_links` keeps the count for deleted links.
+       * account, and it must count edits of links deleted since.
        */
       table
         .uuid('account_id')

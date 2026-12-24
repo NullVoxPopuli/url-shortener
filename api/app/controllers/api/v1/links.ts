@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { action } from '../base.js';
 import { createLink } from './actions/create.js';
 import { deleteLink } from './actions/delete.js';
+import { restoreLink } from './actions/restore.js';
 import { showLink } from './actions/show.js';
 import { updateLink } from './actions/update.js';
 import { listLinks } from './actions/list.js';
@@ -38,6 +39,14 @@ export default class LinksController {
    */
   async delete(context: HttpContext) {
     return action(context, deleteLink);
+  }
+
+  /**
+   * @restore
+   * @description restore a deleted link
+   */
+  async restore(context: HttpContext) {
+    return action(context, restoreLink);
   }
 
   /**

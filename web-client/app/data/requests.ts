@@ -30,6 +30,7 @@ import type {
  */
 interface Init {
   url: string;
+  method?: string;
   headers?: Headers;
   body?: unknown;
   cacheOptions?: object;
@@ -170,8 +171,40 @@ export function updateLink(store: Store, editable: Link, accountId?: string) {
   );
 }
 
+/**
+ * The deleted links that can still be restored, last deleted first.
+ */
+export function getDeletedLinks(accountId: string, page: number) {
+  return answersFor(
+    query<Link>('link', {
+      accountId,
+      'filter[deleted]': 'true',
+      sort: '-deletedAt',
+      include: 'ownedBy,createdBy',
+      'page[number]': String(page),
+    }),
+    ['link']
+  );
+}
+
+/**
+ * An update to the cache, because the link can be restored. After a
+ * `deleteRecord`, the cache drops the link from every later response.
+ */
 export function deleteLink(link: Link, accountId?: string) {
-  return scoped(deleteRecord(link), accountId);
+  return { ...scoped(deleteRecord(link), accountId), op: 'updateRecord' as const };
+}
+
+export function restoreLink(link: Link, accountId?: string) {
+  const init = updateRecord(link);
+
+  init.url += '/restore';
+
+  const request: Init = { ...scoped(init, accountId), method: 'POST' };
+
+  request.url += `${request.url.includes('?') ? '&' : '?'}include=ownedBy,createdBy`;
+
+  return withReactiveResponse<Link>(asRequest(request));
 }
 
 // Accounts
