@@ -89,7 +89,8 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                   example: {
                     data: {
                       attributes: {
-                        originalURL: 'https://bah',
+                        original: 'https://example.com/a/long/path',
+                        shortUrl: 'https://nvp.gg/abc123',
                       },
                     },
                     included: [],
@@ -272,7 +273,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       delete: {
         summary: 'Remove a member',
         description:
-          'Admins may remove anyone; members may remove themselves (leave). The account owner cannot be removed. When the removed member was active in that account, their active account falls back to their personal one.',
+          'Admins may remove anyone; members may remove themselves (leave). The account owner cannot be removed.',
         parameters: [dynamicSegment('id')],
       },
     },
@@ -378,7 +379,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       get: {
         summary: 'List plans',
         description:
-          'The paid plans with their Stripe product and price ids (monthly and yearly amounts in cents) and their limits. Public: no authentication.',
+          'The paid plans with their Stripe product and price ids (monthly and yearly amounts in cents) and their limits. Public: no authentication, and up to 30 requests per minute.',
         responses: {
           200: {
             description: 'OK',

@@ -161,15 +161,15 @@ function generate() {
       contact: {
         name: 'API Support',
         email: 'support@nvp.gg',
-        url: `https://${DOMAIN}/_/support`,
+        url: 'https://github.com/NullVoxPopuli/url-shortener/issues',
       },
-      termsOfService: `https://${DOMAIN}/_/terms`,
+      termsOfService: `https://docs.${DOMAIN}/terms`,
       description: stripIndent`
         Documentation for the [\`{ json:api }\`](https://jsonapi.org) API for using [nvp.gg](https://nvp.gg)
 
         ------------------------
 
-        Unauthenticated users are limited to 1 request per minute.
+        Unauthenticated users are limited to 1 request per minute, except for the list of plans.
 
         Authenticated users are limited to 100 requests per minute.
 

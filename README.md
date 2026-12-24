@@ -1,30 +1,36 @@
 ## Usage 
 
+Links to `glimdown.com` and `repl.nvp.gg` need no account. Every other link needs an API key with the `links:write` scope. Create one in the dashboard under "API Keys".
+
 ### cURL
 
-```bash 
+```bash
 curl --header 'Content-Type: application/vnd.api+json' \
      --header 'Accept: application/vnd.api+json' \
-     --data '{ "originalUrl":"https://your.domain.here/sub/path?query" }' \
+     --header 'Authorization: Bearer nvp_...' \
+     --data '{ "data": { "type": "link", "attributes": { "original": "https://your.domain.here/sub/path?query" } } }' \
      --request POST \
      https://api.nvp.gg/v1/links
 ```
 
 ### JavaScript
 
-```js 
-fetch(`https://api.nvp.gg/v1/links`, { 
-  method: 'POST', 
-  headers: { 
-    'Accept': 'application/vnd.api+json',
-    'Content-Type': 'application/json'
-  }, 
-  body: JSON.stringify({ originalUrl: window.location.href } )}
-)
-  .then(req => req.json())
-  .then(console.log)
+```js
+const response = await fetch('https://api.nvp.gg/v1/links', {
+  method: 'POST',
+  headers: {
+    Accept: 'application/vnd.api+json',
+    'Content-Type': 'application/vnd.api+json',
+    Authorization: 'Bearer nvp_...',
+  },
+  body: JSON.stringify({
+    data: { type: 'link', attributes: { original: 'https://your.domain.here/sub/path?query' } },
+  }),
+});
+const { data } = await response.json();
+
+console.log(data.attributes.shortUrl);
 ```
-Noting that only glimdown.com URLs are free.
 
 ## Development
 

@@ -4,35 +4,19 @@ import type { CommandOptions } from '@adonisjs/core/types/ace';
 import type { stripe } from '#services/stripe';
 
 /**
- * Idempotent Stripe test-data seeder.
+ * Gives an account an active subscription to a plan, in Stripe's test
+ * mode.
  *
- * Every step is get-or-create (retrieve/list first, create only when
- * missing), so this command is safe to run:
- * - repeatedly
- * - against a brand-new (or wiped/recreated) Stripe sandbox
- * - after wiping the local database
+ * Every step creates only what is missing,
+ * so the command can run again after a database reset.
  *
- * Notably we do NOT rely on:
- * - Stripe CLI fixtures: they replay raw POSTs, so re-runs duplicate data.
- * - Idempotency-Key headers: Stripe prunes them after ~24h, so they only
- *   dedupe same-day re-runs.
- *
- * Stable handles used instead:
- * - the product gets an explicit, client-chosen id
- * - the price gets a `lookup_key` (prices cannot have client-chosen ids;
- *   lookup keys are Stripe's recommended stable handle:
- *   https://docs.stripe.com/products-prices/manage-prices#lookup-keys)
- * - the customer is found via the account's stored `stripe_customer_id`
- *   (or created via the same code path the app uses)
+ * The prices come from `PLANS`, because any other price gives no plan.
  */
-
-const PRODUCT_ID = 'prod_url_shortener_dev';
-const PRICE_LOOKUP_KEY = 'url_shortener_monthly';
 
 export default class StripeSeed extends BaseCommand {
   static commandName = 'stripe:seed';
   static description =
-    'Idempotently (re)create Stripe test data: product, price, and optionally an active subscription for an account';
+    'Give an account an active test subscription to a plan. Without --account, list the accounts';
 
   static options: CommandOptions = {
     startApp: true,
@@ -45,28 +29,39 @@ export default class StripeSeed extends BaseCommand {
   })
   declare account?: string;
 
+  @flags.string({ description: 'Plan key: base, essentials, pro, or vast', default: 'base' })
+  declare plan: string;
+
+  @flags.string({ description: 'Billing interval: month or year', default: 'month' })
+  declare interval: string;
+
   async run() {
     const { stripe } = await import('#services/stripe');
     const { default: env } = await import('#start/env');
+    const { PLANS, isBillingInterval, planForKey } = await import('#services/plans');
 
     assertTestMode(env.get('STRIPE_SECRET_KEY'));
-
-    const product = await ensureProduct(stripe);
-    this.logger.info(`Product: ${product.id} (${product.name})`);
-
-    const price = await ensurePrice(stripe, product.id);
-    this.logger.info(`Price: ${price.id} (lookup_key: ${price.lookup_key})`);
-
-    if (env.get('STRIPE_PRICE_ID') !== price.id) {
-      this.logger.warning(`STRIPE_PRICE_ID in your .env does not match. Set:`);
-      this.logger.warning(`  STRIPE_PRICE_ID=${price.id}`);
-    }
 
     if (!this.account) {
       await this.printAccounts();
       return;
     }
 
+    const plan = planForKey(this.plan);
+
+    if (!plan) {
+      throw new Error(
+        `Unknown plan "${this.plan}". Plans: ${PLANS.map(({ key }) => key).join(', ')}`
+      );
+    }
+
+    if (!isBillingInterval(this.interval)) {
+      throw new Error(`Unknown interval "${this.interval}". Intervals: month, year`);
+    }
+
+    const price = plan.prices[this.interval];
+
+    await assertPriceExists(stripe, price.id);
     await this.subscribeAccount(this.account, price.id);
   }
 
@@ -87,16 +82,20 @@ export default class StripeSeed extends BaseCommand {
   async subscribeAccount(accountId: string, priceId: string) {
     const { stripe } = await import('#services/stripe');
     const { default: Account } = await import('#models/account');
+    const { planFor } = await import('#services/plans');
     const { getOrCreateStripeCustomerIdForAccount, syncStripeDataToAccount } = await import(
       '#services/stripe_sync'
     );
 
-    const account = await Account.find(accountId);
-    if (!account) {
+    const requested = await Account.find(accountId);
+    if (!requested) {
       this.logger.error(`Account ${accountId} not found`);
       this.exitCode = 1;
       return;
     }
+
+    /** An additional account gets its plan from its owner's personal account. */
+    const account = await requested.billingAccount();
 
     // Same code path the checkout flow uses.
     const customerId = await getOrCreateStripeCustomerIdForAccount({
@@ -117,7 +116,7 @@ export default class StripeSeed extends BaseCommand {
 
     await syncStripeDataToAccount(account);
     this.logger.success(
-      `Synced. Account ${account.id} now has status: ${account.stripeSubscriptionStatus}`
+      `Synced. Account ${account.id} is on the "${planFor(account).name}" plan (${account.stripeSubscriptionStatus})`
     );
   }
 }
@@ -133,43 +132,17 @@ function assertTestMode(secretKey: string) {
   }
 }
 
-async function ensureProduct(stripe: StripeClient) {
+async function assertPriceExists(stripe: StripeClient, priceId: string) {
   try {
-    const product = await stripe.products.retrieve(PRODUCT_ID);
-
-    if (!product.active) {
-      return await stripe.products.update(PRODUCT_ID, { active: true });
-    }
-
-    return product;
+    await stripe.prices.retrieve(priceId);
   } catch (error) {
     if ((error as { code?: string }).code !== 'resource_missing') throw error;
 
-    return await stripe.products.create({
-      id: PRODUCT_ID,
-      name: 'nvp.gg (dev seed)',
-    });
+    throw new Error(
+      `The Stripe account of STRIPE_SECRET_KEY has no price ${priceId}. ` +
+        'Use a test key of the nvp.gg account, or see "Use your own Stripe account" in docs/stripe.md.'
+    );
   }
-}
-
-async function ensurePrice(stripe: StripeClient, productId: string) {
-  const existing = await stripe.prices.list({
-    lookup_keys: [PRICE_LOOKUP_KEY],
-    active: true,
-    limit: 1,
-  });
-
-  if (existing.data[0]) return existing.data[0];
-
-  return await stripe.prices.create({
-    product: productId,
-    currency: 'usd',
-    unit_amount: 500,
-    recurring: { interval: 'month' },
-    lookup_key: PRICE_LOOKUP_KEY,
-    // If a stale/archived price still holds the key, steal it.
-    transfer_lookup_key: true,
-  });
 }
 
 async function ensureDefaultPaymentMethod(stripe: StripeClient, customerId: string) {

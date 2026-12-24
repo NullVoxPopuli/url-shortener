@@ -2,6 +2,7 @@ import Service from '@ember/service';
 import { click, find, render } from '@ember/test-helpers';
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
+
 import { PortalTargets } from 'ember-primitives';
 
 import { AccountSwitcher } from '#app/routes/dashboard/account-switcher.gts';
@@ -23,15 +24,21 @@ function stubCurrentUser(owner: object, memberships: Array<{ accountId: string; 
 module('Rendering | dashboard | AccountSwitcher', function (hooks) {
   setupRenderingTest(hooks);
 
-  test('a single membership renders a plain name, no menu', async function (assert) {
+  test('a single membership can switch to a new account', async function (assert) {
     stubCurrentUser(this.owner, [{ accountId: PERSONAL, accountName: 'NullVoxPopuli' }]);
 
     await render(
-      <template><AccountSwitcher @accountId={{PERSONAL}} /></template>
+      <template>
+        <PortalTargets />
+        <AccountSwitcher @accountId={{PERSONAL}} />
+      </template>
     );
 
-    assert.dom('button').doesNotExist();
-    assert.dom().hasText(/Account\s+NullVoxPopuli/);
+    assert.dom('button').hasText('NullVoxPopuli');
+
+    await click('button');
+
+    assert.dom(`a[href="/${PERSONAL.slice(0, 8)}/new-account"]`).hasText('New account');
   });
 
   test('multiple memberships open a menu of account links', async function (assert) {

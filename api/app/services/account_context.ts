@@ -5,7 +5,7 @@ import { membershipFor } from './team.js';
 
 /**
  * The account a request operates on. The client says which account
- * via the `account` input (query param or body), mirroring the URL it
+ * via the `accountId` input (query param or body), mirroring the URL it
  * is on (`/{account-id}/links`); without one, the caller's personal
  * account is used. Membership is required — switching accounts is a
  * pure client-side URL concern, never a database write.

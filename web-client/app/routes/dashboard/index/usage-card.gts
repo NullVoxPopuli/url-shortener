@@ -18,7 +18,7 @@ function isExhausted(billing: BillingStatus) {
  * The free plan is the only one whose way out of an exhausted quota is
  * an upgrade rather than a bigger plan's portal.
  */
-function isInternalPlan(billing: BillingStatus) {
+function isFreePlan(billing: BillingStatus) {
   return billing.plan.key === 'none';
 }
 
@@ -55,7 +55,7 @@ export const UsageCard: TOC<Signature> = <template>
         <span class="stat-number">{{@billing.usage.used}}</span>
         of
         {{@billing.plan.monthlyLinkLimit}}
-        {{if (isInternalPlan @billing) "free"}}
+        {{if (isFreePlan @billing) "free"}}
         links used this month
       </p>
       <div
@@ -72,7 +72,7 @@ export const UsageCard: TOC<Signature> = <template>
         ></div>
       </div>
       {{#if (isExhausted @billing)}}
-        {{#if (isInternalPlan @billing)}}
+        {{#if (isFreePlan @billing)}}
           <p class="warning" data-test-free-exhausted>You've used all
             {{@billing.plan.monthlyLinkLimit}}
             free links this month. They reset on
@@ -86,7 +86,7 @@ export const UsageCard: TOC<Signature> = <template>
         <p class="muted">{{@billing.usage.remaining}}
           remaining until
           {{formatUtcDateTime @billing.usage.periodEnd}}</p>
-        {{#if (isInternalPlan @billing)}}
+        {{#if (isFreePlan @billing)}}
           <p class="muted" data-test-free-hint>Paid plans start at 15 links a month.
             <UpgradeLink @billing={{@billing}}>See plans</UpgradeLink></p>
         {{/if}}

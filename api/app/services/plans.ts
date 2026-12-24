@@ -16,10 +16,6 @@ export type PlanPrices = Record<BillingInterval, PlanPrice>;
 
 export const BILLING_INTERVALS: BillingInterval[] = ['month', 'year'];
 
-/**
- * TODO: replace the `price_..._TODO` ids with the ids from Stripe.
- * `node ace stripe:prices` lists them. Only Vast's are filled in.
- */
 export const PLANS = [
   {
     key: 'base',
