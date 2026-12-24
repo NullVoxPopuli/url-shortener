@@ -8,7 +8,9 @@ import { planForAccount } from './plans.js';
 export async function quotaForAccount(account: Account) {
   const plan = await planForAccount(account);
   const periodStart = DateTime.utc().startOf('month');
+  // Otherwise, deleting a link gives back its monthly quota.
   const [row] = await Link.query()
+    .withScopes((scopes) => scopes.withDeleted())
     .where('owned_by', account.id)
     .where('created_at', '>=', periodStart.toSQL()!)
     .count('* as total');

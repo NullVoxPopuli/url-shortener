@@ -70,6 +70,31 @@ test.group('POST [unauthenticated]', (group) => {
     });
   });
 
+  test('Error: a hostname that only ends with a free domain requires authentication', async ({
+    client,
+  }) => {
+    for (let originalUrl of ['https://notglimdown.com', 'https://evilrepl.nvp.gg']) {
+      let response = await clientFor(client, ENDPOINT).post(linkDoc({ originalUrl }));
+
+      response.assertStatus(401);
+    }
+  });
+
+  test('Error: only http and https URLs', async ({ client }) => {
+    for (let originalUrl of [
+      'javascript:alert(1)',
+      'javascript://glimdown.com/%0aalert(1)',
+      'data:text/html,hello',
+    ]) {
+      let response = await clientFor(client, ENDPOINT).post(linkDoc({ originalUrl }));
+
+      response.assertStatus(422);
+      response.assertBodyContains({
+        errors: [{ detail: 'Only http and https URLs can be shortened' }],
+      });
+    }
+  });
+
   test('Success: URLs from glimdown.com are always allowed', async ({ client }) => {
     let data: any;
     await changedRecords(Link, async () => {

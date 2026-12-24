@@ -17,6 +17,7 @@ import type { TOC } from '@ember/component/template-only';
 
         <NavigationList @label="Manage">
           <li><SidebarLink @href="/{{@model.accountSlug}}/links">Links</SidebarLink></li>
+          <li><SidebarLink @href="/{{@model.accountSlug}}/deleted-links">Deleted links</SidebarLink></li>
           <li><SidebarLink @href="/{{@model.accountSlug}}/users">Users</SidebarLink></li>
           <li><SidebarLink @href="/{{@model.accountSlug}}/domains">Domains</SidebarLink></li>
           <li><SidebarLink @href="/{{@model.accountSlug}}/api-keys">API Keys</SidebarLink></li>

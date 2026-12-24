@@ -1,5 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { renderLink } from '#services/links';
+import { isFreeDestination, parseDestination } from '#services/destination';
 import { planForAccount } from '#services/plans';
 import Link from '#models/link';
 import { glimdownOwner } from '#consts';
@@ -34,12 +35,7 @@ export async function createLinkFromValues(
     throw unprocessable('Missing URL');
   }
 
-  if (!URL.canParse(originalUrl)) {
-    throw unprocessable('Cannot parse URL, check the URL');
-  }
-
-  let parsed = new URL(originalUrl);
-  let isGlimdown = parsed.host.endsWith('glimdown.com') || parsed.host.endsWith('repl.nvp.gg');
+  let parsed = parseDestination(originalUrl);
 
   let authed = await maybeAuthenticateWithScope(context, 'links:write');
 
@@ -49,7 +45,7 @@ export async function createLinkFromValues(
      * we don't want to hijack paid accounts
      * from creating glimdown short-urls.
      */
-    if (isGlimdown) {
+    if (isFreeDestination(parsed)) {
       let link = await createUnmeteredLink(parsed);
 
       response.status(201);

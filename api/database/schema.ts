@@ -207,12 +207,14 @@ export class LinkVisitSchema extends BaseModel {
 }
 
 export class LinkSchema extends BaseModel {
-  static $columns = ['createdAt', 'createdBy', 'domain', 'expiresAt', 'id', 'original', 'ownedBy', 'updatedAt', 'visits'] as const
+  static $columns = ['createdAt', 'createdBy', 'deletedAt', 'domain', 'expiresAt', 'id', 'original', 'ownedBy', 'updatedAt', 'visits'] as const
   $columns = LinkSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
   declare createdBy: string
+  @column.dateTime()
+  declare deletedAt: DateTime | null
   @column()
   declare domain: string | null
   @column.dateTime()

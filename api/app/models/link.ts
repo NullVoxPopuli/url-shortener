@@ -1,11 +1,32 @@
 import { DateTime } from 'luxon';
-import { BaseModel, column, belongsTo, beforeCreate, scope } from '@adonisjs/lucid/orm';
+import {
+  BaseModel,
+  beforeCreate,
+  beforeFetch,
+  beforeFind,
+  beforePaginate,
+  belongsTo,
+  column,
+  scope,
+} from '@adonisjs/lucid/orm';
 import Account from './account.js';
+import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 import CustomDomain from './custom_domain.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
+
+/**
+ * At least 31, so that a link outlives the month it was deleted in:
+ * the monthly quotas count its row and its edits.
+ */
+const DAYS_TO_RESTORE = 31;
+
+/** The queries that asked for deleted links. */
+const includesDeleted = new WeakSet<object>();
+
+type LinkQuery = ModelQueryBuilderContract<typeof Link>;
 
 export default class Link extends BaseModel {
   @column({ isPrimary: true })
@@ -32,6 +53,10 @@ export default class Link extends BaseModel {
   @column.dateTime()
   declare expiresAt: DateTime;
 
+  /** A deleted link can be restored until it is erased. */
+  @column.dateTime()
+  declare deletedAt: DateTime | null;
+
   @column()
   declare owned_by: string;
 
@@ -50,6 +75,37 @@ export default class Link extends BaseModel {
   static assignUuid(link: Link) {
     link.id = randomUUID();
   }
+
+  /**
+   * Queries leave out deleted links by default, so that a query that
+   * forgets about them cannot redirect to one or show it.
+   */
+  @beforeFind()
+  @beforeFetch()
+  static hideDeleted(query: LinkQuery) {
+    if (!includesDeleted.has(query)) query.whereNull('links.deleted_at');
+  }
+
+  @beforePaginate()
+  static hideDeletedFromCount([countQuery, query]: [LinkQuery, LinkQuery]) {
+    // The count query is a clone, so only `query` is known here.
+    if (!includesDeleted.has(query)) countQuery.whereNull('links.deleted_at');
+  }
+
+  /** Links deleted before this moment are erased. */
+  static restorableSince() {
+    return DateTime.utc().minus({ days: DAYS_TO_RESTORE });
+  }
+
+  static withDeleted = scope((query) => {
+    includesDeleted.add(query);
+  });
+
+  /** Only the deleted links that can still be restored. */
+  static restorable = scope((query) => {
+    includesDeleted.add(query);
+    query.where('links.deleted_at', '>=', Link.restorableSince().toSQL()!);
+  });
 
   get encodedId() {
     return compressedUUID.encode(this.id);

@@ -100,6 +100,7 @@ export interface Link {
   createdAt: string;
   updatedAt: string;
   expiresAt: string | null;
+  deletedAt: string | null;
   /**
    * False when the link's custom domain is over the plan's limit.
    * The link does not redirect.

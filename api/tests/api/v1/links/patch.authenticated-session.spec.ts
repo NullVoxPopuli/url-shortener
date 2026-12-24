@@ -92,6 +92,25 @@ test.group('PATCH /v1/links/:id [authenticated session]', (group) => {
     assert.isTrue(response.body().data.attributes.plan.linkExpiration);
   });
 
+  test('deleting the link does not give back its edits', async ({ client }) => {
+    let { user, account } = await projectAccount();
+    let link = await createLink(user, account);
+
+    await patch(client, user, link.id, { original: 'https://example.com/new' });
+
+    let deleted = await client
+      .delete(`http://${API_DOMAIN}/v1/links/${link.id}`)
+      .header('Accept', 'application/vnd.api+json')
+      .withGuard('web')
+      .loginAs(user);
+
+    deleted.assertStatus(200);
+
+    let response = await getStatus(client, user);
+
+    assert.strictEqual(response.body().data.attributes.usage.editsUsed, 1);
+  });
+
   test('a plan without edits → 402, link unchanged', async ({ client }) => {
     let { user, account } = await createNewAccount();
     let link = await createLink(user, account, 'https://example.com/old');
@@ -173,6 +192,15 @@ test.group('PATCH /v1/links/:id [authenticated session]', (group) => {
     let link = await createLink(user, account);
 
     let response = await patch(client, user, link.id, { original: 'not a url' });
+
+    response.assertStatus(422);
+  });
+
+  test('a javascript: URL → 422', async ({ client }) => {
+    let { user, account } = await projectAccount();
+    let link = await createLink(user, account);
+
+    let response = await patch(client, user, link.id, { original: 'javascript:alert(1)' });
 
     response.assertStatus(422);
   });

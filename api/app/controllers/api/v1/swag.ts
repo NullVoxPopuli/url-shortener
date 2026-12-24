@@ -33,7 +33,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       get: {
         summary: 'List links',
         description:
-          "Lists the account's links, newest first, one page at a time. Accepts an API key with the `links:read` scope. `page[number]` and `page[size]` (default 20) pick the page; the document's `links` carry `first`, `prev`, `next`, and `last`, and `meta.page` carries `number`, `size`, `total`, and `lastPage`. Supports `sort` (e.g. `-createdAt`) and `fields[link]` sparse fieldsets.",
+          "Lists the account's links, newest first, one page at a time. Accepts an API key with the `links:read` scope. `page[number]` and `page[size]` (default 20) pick the page; the document's `links` carry `first`, `prev`, `next`, and `last`, and `meta.page` carries `number`, `size`, `total`, and `lastPage`. `filter[deleted]=true` lists the deleted links that can still be restored instead. Supports `sort` (e.g. `-createdAt`) and `fields[link]` sparse fieldsets.",
         security: [{ apiKey: [] }],
         parameters: [accountParam, includeParam('ownedBy,createdBy')],
         responses: {
@@ -105,7 +105,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
         parameters: [dynamicSegment('id'), accountParam],
         summary: 'Delete link',
         description:
-          "Deletes one of the account's links. 404 when there is nothing to delete. Members can delete only the links they made, and admins can delete any link (403 otherwise). Accepts an API key with the `links:write` scope.",
+          "Deletes one of the account's links. It stops redirecting at once, and `POST /v1/links/{id}/restore` brings it back for 31 days. After that, the link and its visits are erased. A deleted link still counts against the monthly quota. 404 when there is nothing to delete. Members can delete only the links they made, and admins can delete any link (403 otherwise). Accepts an API key with the `links:write` scope.",
         security: [{ apiKey: [] }],
       },
       patch: {
@@ -141,6 +141,15 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
           401: componentSchemaRef('Unauthenticated'),
           404: componentSchemaRef('NotFound'),
         },
+      },
+    },
+    '/v1/links/{id}/restore': {
+      post: {
+        summary: 'Restore link',
+        description:
+          'Restores a link that was deleted in the last 31 days, with its visits. Restoring uses no quota. 404 when there is nothing to restore. Members can restore only the links they made, and admins can restore any link (403 otherwise). Accepts an API key with the `links:write` scope.',
+        security: [{ apiKey: [] }],
+        parameters: [dynamicSegment('id'), accountParam, includeParam('ownedBy,createdBy')],
       },
     },
     '/v1/links/{id}/visits': {

@@ -1,6 +1,6 @@
 import Link from '#models/link';
 import { DOMAIN } from '#start/env';
-import { JsonApiResource } from '@evoactivity/jsonapi-adonis';
+import { filter, JsonApiResource } from '@evoactivity/jsonapi-adonis';
 
 export default class LinkResource extends JsonApiResource<Link> {
   static model = () => Link;
@@ -8,9 +8,24 @@ export default class LinkResource extends JsonApiResource<Link> {
   static type = 'link';
   static exposeRelationships = ['ownedBy', 'createdBy'];
 
+  static filters = {
+    /** `?filter[deleted]=true` lists the links that can be restored. */
+    deleted: filter.custom<typeof Link>((query, value) => {
+      if (value === 'true') query.withScopes((scopes) => scopes.restorable());
+    }),
+  };
+
   attributes() {
     return {
-      ...this.pick(['domain', 'original', 'visits', 'createdAt', 'updatedAt', 'expiresAt']),
+      ...this.pick([
+        'domain',
+        'original',
+        'visits',
+        'createdAt',
+        'updatedAt',
+        'expiresAt',
+        'deletedAt',
+      ]),
       shortUrl: `https://${this.resource.domain ?? DOMAIN}/${this.resource.encodedId}`,
       /** Loaded by the `withDomainStatus` scope, which `linksQuery` applies. */
       isActive: Boolean(this.resource.$extras.domain_is_active),

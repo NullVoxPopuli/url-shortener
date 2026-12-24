@@ -1,4 +1,4 @@
-type Responder = (sent: unknown) => { status?: number; body: unknown };
+type Responder = (sent: unknown, query: URLSearchParams) => { status?: number; body: unknown };
 
 /**
  * Answers the app's requests, keyed by method and path, for one test.
@@ -11,13 +11,14 @@ export function setupApi(hooks: NestedHooks) {
   hooks.beforeEach(function () {
     window.fetch = async (input, init) => {
       const request = new Request(input, init);
-      const key = `${request.method} ${new URL(request.url).pathname}`;
+      const { pathname, searchParams } = new URL(request.url);
+      const key = `${request.method} ${pathname}`;
       const respond = responders.get(key);
 
       if (!respond) throw new Error(`No response for ${key}`);
 
       const sent = await request.text();
-      const { status = 200, body } = respond(sent ? JSON.parse(sent) : undefined);
+      const { status = 200, body } = respond(sent ? JSON.parse(sent) : undefined, searchParams);
 
       return new Response(JSON.stringify(body), {
         status,

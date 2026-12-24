@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import type { HttpContext } from '@adonisjs/core/http';
 import Link from '#models/link';
 import { notAuthorized, notFound } from '#exceptions/api_errors';
@@ -29,7 +30,8 @@ export async function deleteLink(context: HttpContext) {
     throw notAuthorized('Only the person who made this link, or an account admin, can change it');
   }
 
-  await link.delete();
+  link.deletedAt = DateTime.utc();
+  await link.save();
 
   response.status(200);
 

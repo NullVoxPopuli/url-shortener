@@ -1,5 +1,6 @@
 import { test } from '@japa/runner';
 import { assert } from 'chai';
+import { DateTime } from 'luxon';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
 import Account from '#models/account';
@@ -9,6 +10,7 @@ import { API_DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
 import { setup } from '#tests/helpers';
 import { linkDoc } from '#tests/jsonapi';
+import { quotaForAccount } from '#services/link_quota';
 import { NO_SUBSCRIPTION_PLAN } from '#services/plans';
 
 const post = (user: User, client: ApiClient, body = {}) =>
@@ -17,6 +19,13 @@ const post = (user: User, client: ApiClient, body = {}) =>
     .json(linkDoc(body))
     .header('Accept', 'application/vnd.api+json')
     .header('Content-Type', 'application/vnd.api+json')
+    .withGuard('web')
+    .loginAs(user);
+
+const remove = (user: User, client: ApiClient, id: string) =>
+  client
+    .delete(`http://${API_DOMAIN}/v1/links/${id}`)
+    .header('Accept', 'application/vnd.api+json')
     .withGuard('web')
     .loginAs(user);
 
@@ -46,6 +55,38 @@ test.group('POST /v1/links [quota]', (group) => {
 
     assert.strictEqual(errors[0].status, '402');
     assert.strictEqual(errors[0].detail, 'Monthly link limit reached');
+  });
+
+  test('deleting a link does not give back its quota', async ({ client }) => {
+    let { user, account } = await createNewAccount();
+    let link = await createLink(user, account);
+
+    for (let i = 1; i < NO_SUBSCRIPTION_PLAN.monthlyLinkLimit; i++) {
+      await createLink(user, account, `https://example.com/${i}`);
+    }
+
+    let deleted = await remove(user, client, link.id);
+
+    deleted.assertStatus(200);
+
+    let response = await post(user, client, { originalUrl: 'https://emberjs.com' });
+
+    response.assertStatus(402);
+  });
+
+  test('deleting a link from an earlier month uses no quota', async ({ client }) => {
+    let { user, account } = await createNewAccount();
+    let link = await createLink(user, account, {
+      createdAt: DateTime.utc().minus({ months: 2 }),
+    });
+
+    let deleted = await remove(user, client, link.id);
+
+    deleted.assertStatus(200);
+
+    let { used } = await quotaForAccount(account);
+
+    assert.strictEqual(used, 0);
   });
 
   test('a free (unlimited) account is never limited', async ({ client }) => {

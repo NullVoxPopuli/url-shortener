@@ -107,6 +107,7 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
     createdAt: '2026-08-09T12:00:00.000Z',
     updatedAt: '2026-08-09T12:00:00.000Z',
     expiresAt: null,
+    deletedAt: null,
     isActive: true,
     canChange: true,
     ...overrides,

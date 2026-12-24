@@ -61,6 +61,10 @@ export default defineConfig({
     () => import('#start/routes'),
     () => import('#start/kernel'),
     () => import('#start/global_edge'),
+    {
+      file: () => import('#start/erase_deleted_links'),
+      environment: ['web'],
+    },
   ],
 
   /*

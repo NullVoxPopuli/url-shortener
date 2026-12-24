@@ -11,6 +11,16 @@ export const http = defineConfig({
   allowMethodSpoofing: false,
 
   /**
+   * One proxy sits in front of the server:
+   * Heroku's router in production, apache in development.
+   *
+   * It appends the client's address to `X-Forwarded-For`.
+   * A client can send its own earlier entries,
+   * so only the entry from the proxy is trusted.
+   */
+  trustProxy: (_address, distance) => distance === 0,
+
+  /**
    * Enabling async local storage will let you access HTTP context
    * from anywhere inside your application.
    */
