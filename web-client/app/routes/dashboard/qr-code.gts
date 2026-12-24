@@ -1,6 +1,15 @@
 import qrcode from 'qrcode-generator';
 
 import type { TOC } from '@ember/component/template-only';
+import type { BillingStatus } from '#app/data/types';
+
+/**
+ * Only free accounts get the watermark. An internal account has no
+ * subscription, but it is not a free account.
+ */
+export function isWatermarked(billing: BillingStatus) {
+  return !billing.hasActiveSubscription && !billing.isInternal;
+}
 
 /**
  * QR output is deterministic per (url, watermark) pair, so data URIs

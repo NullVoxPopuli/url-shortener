@@ -30,14 +30,13 @@ export class AccountSwitcher extends Component<Signature> {
     return this.memberships.find((membership) => membership.accountId === this.args.accountId);
   }
 
-  get hasMultiple() {
-    return this.memberships.length > 1;
+  get newAccountHref() {
+    return `/${shortAccountId(this.args.accountId)}/new-account`;
   }
 
   <template>
     <div class="account-switcher">
-      {{#if this.hasMultiple}}
-        {{#let (uniqueId) (uniqueId) as |labelId triggerId|}}
+      {{#let (uniqueId) (uniqueId) as |labelId triggerId|}}
         <span id={{labelId}} class="label">Account</span>
         <Menu @variant="default" as |menu|>
           <menu.Trigger id={{triggerId}} aria-labelledby="{{labelId}} {{triggerId}}">
@@ -53,13 +52,10 @@ export class AccountSwitcher extends Component<Signature> {
                 {{membership.accountName}}
               </content.LinkItem>
             {{/each}}
+            <content.LinkItem @href={{this.newAccountHref}}>New account</content.LinkItem>
           </menu.Content>
         </Menu>
-        {{/let}}
-      {{else}}
-        <span class="label">Account</span>
-        <span class="single-account">{{this.current.accountName}}</span>
-      {{/if}}
+      {{/let}}
     </div>
 
     <style scoped>
@@ -72,10 +68,6 @@ export class AccountSwitcher extends Component<Signature> {
       .label {
         font-size: 0.85rem;
         opacity: 0.7;
-      }
-
-      .single-account {
-        font-weight: 600;
       }
     </style>
   </template>

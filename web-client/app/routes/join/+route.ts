@@ -16,7 +16,11 @@ export default class JoinRoute extends Route {
 
   beforeModel() {
     if (!this.currentUser.isAuthenticated) {
-      return this.router.replaceWith('auth.login');
+      const { token } = this.paramsFor('join') as { token: string };
+
+      return this.router.replaceWith('auth.login', {
+        queryParams: { return_to: `/join/${token}` },
+      });
     }
   }
 

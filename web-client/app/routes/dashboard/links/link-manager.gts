@@ -14,6 +14,7 @@ import { pageOf } from '#app/data/pagination';
 import { createLink, deleteLink, updateLink } from '#app/data/requests';
 
 import { LinksTable } from '../links-table.gts';
+import { isWatermarked } from '../qr-code.gts';
 import { UpgradeLink } from '../upgrade-link.gts';
 
 import type { LinkEditing } from '../links-table.gts';
@@ -21,10 +22,6 @@ import type { Store } from '@warp-drive/core';
 import type { ReactiveDataDocument } from '@warp-drive/core/reactive';
 import type { Future } from '@warp-drive/core/request';
 import type { BillingStatus, CustomDomain, Link } from '#app/data/types';
-
-function isWatermarked(billing: BillingStatus) {
-  return !billing.hasActiveSubscription;
-}
 
 function isExhausted(billing: BillingStatus) {
   return billing.usage.remaining === 0;
