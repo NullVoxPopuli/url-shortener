@@ -13,6 +13,7 @@ import {
 import type { Store } from '@warp-drive/core';
 import type { RequestInfo } from '@warp-drive/core/types/request';
 import type {
+  ApiAccount,
   ApiKey,
   BillingStatus,
   CustomDomain,
@@ -171,6 +172,19 @@ export function updateLink(store: Store, editable: Link, accountId?: string) {
 
 export function deleteLink(link: Link, accountId?: string) {
   return scoped(deleteRecord(link), accountId);
+}
+
+// Accounts
+
+export function createAccount(store: Store, name: string) {
+  const account = store.createRecord<ApiAccount>('account', { name });
+  const init = createRecord(account);
+
+  init.url += '?include=admin';
+
+  return withReactiveResponse<ApiAccount>(
+    asRequest(jsonBody(init, newResourceBody(store, account)))
+  );
 }
 
 // Team

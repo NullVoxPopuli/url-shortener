@@ -2,7 +2,9 @@ import { Button } from 'nvp.ui';
 
 import config from '#config';
 
-const githubLoginUrl = config.apiOrigin + '/_/auth/github';
+import { GitHubLink } from '../github-link.gts';
+
+const githubLoginUrl = config.authOrigin + '/_/auth/github';
 
 <template>
   <main class="auth-page">
@@ -13,9 +15,9 @@ const githubLoginUrl = config.apiOrigin + '/_/auth/github';
       </div>
 
       <div class="auth-actions">
-        <a class="oauth-link" href={{githubLoginUrl}}>
+        <GitHubLink @href={{githubLoginUrl}}>
           <Button @variant="primary">Signup with GitHub</Button>
-        </a>
+        </GitHubLink>
       </div>
     </section>
   </main>

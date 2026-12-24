@@ -1,6 +1,7 @@
 import { Request } from '@warp-drive/ember';
 
 import { LinksTable } from '../links-table.gts';
+import { isWatermarked } from '../qr-code.gts';
 import { SubscriptionCard } from './subscription-card.gts';
 import { UsageCard } from './usage-card.gts';
 
@@ -8,13 +9,6 @@ import type { TOC } from '@ember/component/template-only';
 import type { ReactiveDataDocument } from '@warp-drive/core/reactive';
 import type { Future } from '@warp-drive/core/request';
 import type { BillingStatus, Link } from '#app/data/types';
-
-/**
- * Only paying accounts get unwatermarked QR codes.
- */
-function isWatermarked(billing: BillingStatus) {
-  return !billing.hasActiveSubscription;
-}
 
 interface Signature {
   Args: {

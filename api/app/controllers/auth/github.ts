@@ -7,8 +7,25 @@ import { glimdownOwner, STAFF_GITHUB_IDS } from '#consts';
 
 import type { HttpContext } from '@adonisjs/core/http';
 
+/**
+ * The URL of a path in the app. Anything that would leave the app, such
+ * as `//evil.com`, becomes the app's home page.
+ */
+function appUrl(path: unknown) {
+  if (typeof path !== 'string' || !URL.canParse(path, APP_ORIGIN)) return APP_ORIGIN;
+
+  let url = new URL(path, APP_ORIGIN);
+
+  return url.origin === APP_ORIGIN && path !== '/' ? url.toString() : APP_ORIGIN;
+}
+
 export default class GitHubController {
-  async redirect({ ally }: HttpContext) {
+  /**
+   * `return_to` is the path in the app to open after the login.
+   */
+  async redirect({ ally, request, session }: HttpContext) {
+    session.put('returnTo', request.input('return_to', '/'));
+
     return ally.use('github').redirect();
   }
 
@@ -52,12 +69,10 @@ export default class GitHubController {
 
     await this.ensureSpecialGrants(user);
 
-    session.put('accessProvider', 'github');
-
     await auth.use('web').login(user);
     await auth.authenticate();
 
-    response.redirect(APP_ORIGIN);
+    response.redirect(appUrl(session.pull('returnTo')));
   }
 
   async findOrCreate(id: string | number, name: string, token: string) {
