@@ -2,6 +2,7 @@ import { test } from '@japa/runner';
 import { assert } from 'chai';
 import { API_DOMAIN, APP_ORIGIN } from '#start/env';
 import { setup } from '#tests/helpers';
+import { linkDoc } from '#tests/jsonapi';
 
 /**
  * The web client runs on another origin, so the browser preflights
@@ -22,6 +23,33 @@ test.group('CORS preflight', (group) => {
       assert.strictEqual(response.header('access-control-allow-origin'), APP_ORIGIN);
       assert.include(response.header('access-control-allow-methods') ?? '', method);
       assert.strictEqual(response.header('access-control-allow-credentials'), 'true');
+    });
+  }
+
+  for (const origin of ['https://limber.glimdown.com', 'https://repl.nvp.gg']) {
+    test(`${origin} can create a link, without credentials`, async ({ client }) => {
+      const url = `http://${API_DOMAIN}/v1/links`;
+      const preflight = await client
+        .options(url)
+        .header('Origin', origin)
+        .header('Access-Control-Request-Method', 'POST')
+        .header('Access-Control-Request-Headers', 'content-type');
+
+      assert.strictEqual(preflight.status(), 204);
+      assert.strictEqual(preflight.header('access-control-allow-origin'), '*');
+      assert.include(preflight.header('access-control-allow-headers') ?? '', 'content-type');
+      assert.isUndefined(preflight.header('access-control-allow-credentials'));
+
+      const response = await client
+        .post(url)
+        .json(linkDoc({ originalUrl: origin }))
+        .header('Origin', origin)
+        .header('Accept', 'application/vnd.api+json')
+        .header('Content-Type', 'application/vnd.api+json');
+
+      assert.strictEqual(response.status(), 201);
+      assert.strictEqual(response.header('access-control-allow-origin'), '*');
+      assert.isUndefined(response.header('access-control-allow-credentials'));
     });
   }
 });
