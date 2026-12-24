@@ -1,6 +1,5 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { on } from '@ember/modifier';
 
 import { openBillingPortal } from '#app/data/billing';
 
@@ -31,7 +30,6 @@ function describeOverages(overages: Overage[]) {
     .map((overage) => `${overage.used} ${OVERAGE_LABELS[overage.resource]} (limit ${overage.limit})`)
     .join(', ');
 }
-
 
 interface Signature {
   Args: {

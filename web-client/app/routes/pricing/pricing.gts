@@ -1,7 +1,5 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { fn } from '@ember/helper';
-import { on } from '@ember/modifier';
 
 import { Request } from '@warp-drive/ember';
 import { Button } from 'nvp.ui';

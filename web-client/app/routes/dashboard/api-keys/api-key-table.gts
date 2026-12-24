@@ -1,5 +1,4 @@
 import Component from '@glimmer/component';
-import { fn } from '@ember/helper';
 
 import { InlineConfirmButton } from 'nvp.ui';
 

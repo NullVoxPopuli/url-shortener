@@ -1,5 +1,3 @@
-import { on } from '@ember/modifier';
-
 import { StickyFooter } from 'ember-primitives';
 import { Header as NvpHeader, Shell, ThemeToggle } from 'nvp.ui';
 

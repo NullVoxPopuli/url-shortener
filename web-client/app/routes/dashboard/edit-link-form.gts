@@ -1,6 +1,5 @@
 import Component from '@glimmer/component';
 import { cached } from '@glimmer/tracking';
-import { on } from '@ember/modifier';
 
 import { checkout } from '@warp-drive/core/reactive';
 import { dataFromEvent } from 'ember-primitives/components/form';

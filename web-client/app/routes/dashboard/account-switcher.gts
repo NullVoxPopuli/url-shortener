@@ -14,10 +14,6 @@ interface Signature {
   };
 }
 
-function eq(a: string, b: string) {
-  return a === b;
-}
-
 /**
  * The active account is the URL segment — switching is navigation,
  * nothing more. Requests carry the account id, so cached data stays

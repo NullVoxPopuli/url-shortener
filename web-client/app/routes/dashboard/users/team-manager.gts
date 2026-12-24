@@ -1,6 +1,5 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { fn } from '@ember/helper';
 import { service } from '@ember/service';
 
 import { Request } from '@warp-drive/ember';
