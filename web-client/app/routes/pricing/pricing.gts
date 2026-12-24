@@ -33,19 +33,16 @@ function isInterval(current: BillingInterval, candidate: BillingInterval) {
  */
 const PLAN_FEATURES: Record<string, string[]> = {
   base: ['15 QR codes/month (non-watermarked)'],
-  essentials: ['100 QR codes/month', 'Advanced click statistics', '2 custom domains'],
+  essentials: ['100 QR codes/month', '2 custom domains'],
   pro: [
     '1000 QR codes/month',
-    'Advanced click statistics',
     '3 custom domains',
     '50 link / QR code edits per month',
-    '50 password-protected links',
     'Link expiration',
     '2 teammates',
   ],
   vast: [
     '10000 QR codes/month',
-    'Advanced click statistics',
     '10 custom domains',
     '500 link / QR code edits per month',
     'Link expiration',

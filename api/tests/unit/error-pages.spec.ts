@@ -17,6 +17,8 @@ test.group('error pages without auth', () => {
   test('server error', async () => {
     const html = await edge.render('errors/server-error');
 
+    assert.include(html, 'The error is on our side');
+    assert.notInclude(html, 'TODO');
     assert.include(html, 'Login');
   });
 });
