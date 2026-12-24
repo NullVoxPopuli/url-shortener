@@ -66,7 +66,6 @@ const env = await Env.create(new URL('../', import.meta.url), {
   */
   STRIPE_SECRET_KEY: Env.schema.string(),
   STRIPE_WEBHOOK_SECRET: Env.schema.string(),
-  STRIPE_PRICE_ID: Env.schema.string(),
 
   /**
    * Where Stripe Checkout should send users after payment.
