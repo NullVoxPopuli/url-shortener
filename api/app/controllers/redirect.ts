@@ -6,6 +6,8 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
 import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
+import CustomDomain from '#models/custom_domain';
+import { glimdownOwner } from '#consts';
 import { planForAccount } from '#services/plans';
 
 export default class LinksController {
@@ -93,7 +95,8 @@ export default class LinksController {
 
   /**
    * On the default short domain, only default-domain links resolve;
-   * on a custom domain, only that domain's links resolve.
+   * on a custom domain, only that domain's links resolve. Glimdown's
+   * domains also resolve its links that have no domain.
    */
   async getBestResult(id: string, hostname?: string | null) {
     let query = Link.query().preload('ownedBy').where('id', '=', id);
@@ -101,7 +104,18 @@ export default class LinksController {
     if (!hostname || hostname === DOMAIN) {
       query = query.whereNull('domain');
     } else {
-      query = query.where('domain', hostname);
+      query = query.where((group) => {
+        group.where('domain', hostname).orWhere((legacy) => {
+          // Glimdown links were shared on its domain before links had one.
+          legacy
+            .whereNull('domain')
+            .where('owned_by', glimdownOwner.id)
+            .whereIn(
+              'owned_by',
+              CustomDomain.query().select('account_id').where('hostname', hostname)
+            );
+        });
+      });
     }
 
     let link = await query.first();
