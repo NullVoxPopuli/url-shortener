@@ -75,13 +75,11 @@ export class Logins extends Component<{ Args: { error?: string } }> {
         max-width: 34rem;
       }
 
-      h1,
-      p,
-      form {
+      .logins :is(h1, p, form) {
         margin: 0;
       }
 
-      ul {
+      .logins ul {
         display: grid;
         gap: var(--gap-3);
         margin: 0;
@@ -89,7 +87,7 @@ export class Logins extends Component<{ Args: { error?: string } }> {
         list-style: none;
       }
 
-      li {
+      .logins li {
         display: flex;
         align-items: center;
         justify-content: space-between;

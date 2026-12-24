@@ -56,4 +56,12 @@ module('Acceptance | logins', function (hooks) {
     assert.dom('[role=alert]').includesText('already belongs to another user');
     assert.dom('[data-test-login=google] [name=return_to]').hasValue('/aaaaaaaa/logins');
   });
+
+  test('its styles stay out of the navigation', async function (assert) {
+    loginWith(['github']);
+
+    await visit('/aaaaaaaa/logins');
+
+    assert.dom('nav li').hasStyle({ display: 'list-item', paddingLeft: '0px' });
+  });
 });
