@@ -5,14 +5,14 @@ import { Button } from 'nvp.ui';
 
 import config from '#config';
 
-import { GitHubMark, GoogleMark } from '../../auth/provider-marks.gts';
+import { ProviderMark } from '../../auth/provider-mark.gts';
 
 import type RouterService from '@ember/routing/router-service';
 import type CurrentUserService from '#services/current-user';
 
 const providers = [
-  { key: 'github', name: 'GitHub', Mark: GitHubMark },
-  { key: 'google', name: 'Google', Mark: GoogleMark },
+  { key: 'github', name: 'GitHub' },
+  { key: 'google', name: 'Google' },
 ] as const;
 
 const errors: Record<string, string> = {
@@ -53,7 +53,7 @@ export class Logins extends Component<{ Args: { error?: string } }> {
       <ul>
         {{#each providers as |provider|}}
           <li data-test-login={{provider.key}}>
-            <span class="provider"><provider.Mark /> {{provider.name}}</span>
+            <span class="provider"><ProviderMark @provider={{provider.key}} /> {{provider.name}}</span>
             {{#if (this.isConnected provider.key)}}
               <span class="connected">Connected</span>
             {{else}}

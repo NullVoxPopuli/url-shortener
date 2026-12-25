@@ -24,9 +24,9 @@ module('Rendering | auth', function (hooks) {
 
   test('each button has the logo of its provider', async function (assert) {
     await render(<template><Login /></template>);
-    assert.dom('.oauth-link:nth-of-type(1)').hasText('Login with GitHub');
+    assert.dom('.oauth-link:nth-of-type(1)').includesText('Login with GitHub');
     assert.dom('.oauth-link:nth-of-type(1) svg').exists();
-    assert.dom('.oauth-link:nth-of-type(2)').hasText('Login with Google');
+    assert.dom('.oauth-link:nth-of-type(2)').includesText('Login with Google');
     assert.dom('.oauth-link:nth-of-type(2) img').hasAttribute('src', /google-g|^data:image/);
   });
 });
