@@ -22,6 +22,9 @@ export default class AuthController {
           name: user.name,
           isStaff: Boolean(user.isStaff),
           personalAccountId: user.account_id,
+          logins: [user.oauth_github_id && 'github', user.oauth_google_id && 'google'].filter(
+            Boolean
+          ),
           memberships: memberships.map((membership) => ({
             accountId: membership.account_id,
             accountName: membership.account.name,

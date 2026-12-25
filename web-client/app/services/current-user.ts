@@ -11,11 +11,14 @@ export interface CurrentUserMembership {
   role: 'admin' | 'member';
 }
 
+export type LoginProvider = 'github' | 'google';
+
 interface CurrentUserData {
   id: string | number;
   name: string;
   isStaff: boolean;
   personalAccountId: string;
+  logins: LoginProvider[];
   memberships: CurrentUserMembership[];
 }
 
@@ -43,6 +46,10 @@ export default class CurrentUserService extends Service {
 
   get memberships() {
     return this.user?.memberships ?? [];
+  }
+
+  hasLogin(provider: LoginProvider) {
+    return this.user?.logins.includes(provider) ?? false;
   }
 
   /**

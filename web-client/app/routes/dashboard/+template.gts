@@ -22,6 +22,10 @@ import type { TOC } from '@ember/component/template-only';
           <li><SidebarLink @href="/{{@model.accountSlug}}/domains">Domains</SidebarLink></li>
           <li><SidebarLink @href="/{{@model.accountSlug}}/api-keys">API Keys</SidebarLink></li>
         </NavigationList>
+
+        <NavigationList @label="You">
+          <li><SidebarLink @href="/{{@model.accountSlug}}/logins">Logins</SidebarLink></li>
+        </NavigationList>
       </Navigation>
     </:nav>
 
