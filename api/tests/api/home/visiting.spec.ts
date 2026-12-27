@@ -85,6 +85,15 @@ test.group('GET /:link', () => {
     response.assertStatus(404);
   });
 
+  // Postgres rejects a malformed uuid, but SQLite accepts it, so only CI can fail here
+  for (let id of ['robots.txt', 'zzzzzz', 'z'.repeat(36), 'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz']) {
+    test(`:link is not an id: ${id}`, async ({ client }) => {
+      let response = await get(client, id);
+
+      response.assertStatus(404);
+    });
+  }
+
   test(':link has a duplicate from two different accounts', async ({ assert, client }) => {
     let one = await createNewAccount();
     let two = await createNewAccount();

@@ -9,6 +9,7 @@ import CustomLink from '#models/custom_link';
 import CustomDomain from '#models/custom_domain';
 import { glimdownOwner } from '#consts';
 import { planForAccount } from '#services/plans';
+import { isUUID } from '#utils/uuid';
 
 export default class LinksController {
   /**
@@ -20,10 +21,7 @@ export default class LinksController {
 
     let link: Link | undefined;
 
-    /*
-     * Probably a UUID
-     */
-    if (id.length === 36) {
+    if (isUUID(id)) {
       link = await this.getBestResult(id, hostname);
     }
 
@@ -36,7 +34,8 @@ export default class LinksController {
         // Deliberately swallow error
       }
 
-      if (uuid) {
+      // Text that is not one of our codes can still decode, to a malformed uuid
+      if (uuid && isUUID(uuid)) {
         link = await this.getBestResult(uuid, hostname);
       }
     }

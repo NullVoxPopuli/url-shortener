@@ -1,18 +1,6 @@
 /**
- * xxxxxxxx-xxxx-Mxxx-Nxxx-xxxxxxxxxxxx
+ * Any version is fine: Postgres only rejects text with the wrong shape.
  */
 export function isUUID(maybe: string) {
-  if (maybe.length !== 36) return false;
-
-  let parts = maybe.split('-');
-
-  if (parts.length !== 5) return false;
-
-  if (parts[0].length !== 8) return false;
-  if (parts[1].length !== 4) return false;
-  if (parts[2].length !== 4) return false;
-  if (parts[3].length !== 4) return false;
-  if (parts[4].length !== 12) return false;
-
-  return true;
+  return /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(maybe);
 }
