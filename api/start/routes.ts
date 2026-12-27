@@ -143,16 +143,21 @@ router
 router
   .group(() => {
     const github = () => import('#controllers/auth/github');
+    const google = () => import('#controllers/auth/google');
     const auth = () => import('#controllers/auth');
 
     router.get('/_/auth/github', [github, 'redirect']);
     router.get('/_/auth/callback/github', [github, 'callback']);
+    router.get('/_/auth/google', [google, 'redirect']);
+    router.get('/_/auth/callback/google', [google, 'callback']);
     router.get('/_/auth/me', [auth, 'me']);
     /**
      * POST, so that another site cannot log people out with a plain link
      * or image. The session cookie is SameSite=Lax, which leaves it out
-     * of cross-site POSTs.
+     * of cross-site POSTs. The same goes for adding a login to a user.
      */
+    router.post('/_/auth/connect/github', [github, 'connect']);
+    router.post('/_/auth/connect/google', [google, 'connect']);
     router.post('/_/auth/logout', [auth, 'logout']);
   })
   .domain(new URL(AUTH_ORIGIN).hostname);

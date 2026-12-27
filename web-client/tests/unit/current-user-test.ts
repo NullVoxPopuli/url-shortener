@@ -24,7 +24,7 @@ module('Unit | Service | current-user', function (hooks) {
   test('the user is available as soon as the load finishes', async function (assert) {
     respondWith({
       authenticated: true,
-      user: { id: 1, name: 'me', isStaff: false, personalAccountId: PERSONAL, memberships: [] },
+      user: { id: 1, name: 'me', isStaff: false, personalAccountId: PERSONAL, logins: ['github'], memberships: [] },
     });
 
     const currentUser = this.owner.lookup('service:current-user') as CurrentUserService;

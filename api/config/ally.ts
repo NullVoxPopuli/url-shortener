@@ -10,6 +10,13 @@ const allyConfig = defineConfig({
     callbackUrl: `${callbackBase}/github`,
     scopes: ['read:user', 'user:email'],
   }),
+  google: services.google({
+    clientId: env.get('GOOGLE_CLIENT_ID')!,
+    clientSecret: env.get('GOOGLE_CLIENT_SECRET')!,
+    callbackUrl: `${callbackBase}/google`,
+    // No email scope: we don't use or store the email address
+    scopes: ['openid', 'userinfo.profile'],
+  }),
 });
 
 export default allyConfig;

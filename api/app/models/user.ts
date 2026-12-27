@@ -37,7 +37,10 @@ export default class User extends BaseModel {
   declare memberships: HasMany<typeof AccountMembership>;
 
   @column()
-  declare oauth_github_id: string;
+  declare oauth_github_id: string | null;
+
+  @column()
+  declare oauth_google_id: string | null;
 
   @beforeCreate()
   static assignUuid(user: User) {
