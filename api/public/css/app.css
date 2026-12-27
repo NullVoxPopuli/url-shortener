@@ -390,6 +390,10 @@ main.legal {
   padding: 1rem;
   line-height: 1.6rem;
 
+  pre {
+    overflow-x: auto;
+  }
+
   h2 {
     margin-top: 2.5rem;
     font-size: 1.5rem;

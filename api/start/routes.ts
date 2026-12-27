@@ -170,6 +170,7 @@ router
 
     router.get('/privacy', ({ view }) => view.render('docs/privacy'));
     router.get('/terms', ({ view }) => view.render('docs/terms'));
+    router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
     router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
   })
   .domain(`docs.${DOMAIN}`);

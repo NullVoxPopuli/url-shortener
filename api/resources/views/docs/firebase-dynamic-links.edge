@@ -1,0 +1,148 @@
+@layout.app({ title: 'Migrate from Firebase Dynamic Links' })
+  @slot('meta')
+    <meta
+      name="description"
+      content="How to move Firebase Dynamic Links to nvp.gg, and what does not move."
+    />
+  @endslot
+  
+  <div class="ember-primitives__hero__wrapper">
+    <div class="hero-content">
+      <h1>
+        Migrate from Firebase Dynamic Links
+      </h1>
+      <em>Last updated: December 27, 2026</em>
+    </div>
+  </div>
+
+  <main class="legal">
+    <p>
+      <a href="https://takeout.google.com/takeout/custom/firebase_dynamic_links">Export your links from Google</a>
+      before January 11, 2027. On that date,
+      <a href="https://firebase.google.com/support/dynamic-links-faq">Firebase Dynamic Links shuts down</a>,
+      its links stop working, and Google marks the link data for deletion. The export can take up to a day.
+    </p>
+
+    <h2 id="fit">
+      Check that nvp.gg fits
+    </h2>
+    <p>
+      nvp.gg replaces links that send every visitor to one web address. It also counts visits, makes
+      QR codes, and supports custom domains.
+    </p>
+    <p>
+      nvp.gg does not replace these Firebase features:
+    </p>
+    <ul>
+      <li>
+        links that open an app, or an app store when the app is not installed;
+      </li>
+      <li>
+        deep links that continue after an app is installed;
+      </li>
+      <li>
+        different destinations for iOS, Android, and desktop;
+      </li>
+      <li>
+        a custom title, description, or image for social previews;
+      </li>
+      <li>
+        short links with a path that you choose.
+      </li>
+    </ul>
+    <p>
+      If you need the app features, use
+      <a href="https://firebase.google.com/support/guides/app-links-universal-links">App Links and Universal Links</a>
+      or a deep link provider.
+    </p>
+
+    <h2 id="old-links">
+      What happens to your old links
+    </h2>
+    <p>
+      You cannot save links that use <code>page.link</code>, because Google owns that domain. Replace
+      them everywhere you published them.
+    </p>
+    <p>
+      Links on your own domain can continue to work if your web host redirects each old path to its
+      new short link. Step 5 shows how.
+    </p>
+
+    <h2 id="steps">
+      Move your links
+    </h2>
+    <ol>
+      <li>
+        Sign in to Google as an owner of the Firebase project, and
+        <a href="https://firebase.google.com/support/guides/export-dynamic-links">export your links</a>.
+        If an app or the REST API created links, select them under the advanced options. You get one
+        CSV file for each domain.
+      </li>
+      <li>
+        Choose a plan with enough links per month for your export. See the
+        <a href="https://app.{{ DOMAIN }}/pricing">pricing page</a>. To use the API, choose a plan that includes API keys.
+      </li>
+      <li>
+        Find the destination of each link in the "Deep link" column. If the row has UTM values, add
+        them to the destination. nvp.gg does not add query parameters to a destination.
+      </li>
+      <li>
+        Create the new links in the <a href="https://app.{{ DOMAIN }}">dashboard</a>, or with the
+        API as shown below. Record the new short URL next to the old one.
+      </li>
+      <li>
+        If the old links use your own domain, add a redirect for each one at your web host. If they
+        use <code>page.link</code>, replace them where you published them.
+      </li>
+      <li>
+        Open a few old and new links, and make sure that they go to the correct pages.
+      </li>
+    </ol>
+
+    <h3 id="api">
+      Create a link with the API
+    </h3>
+    <p>
+      Create an API key in the dashboard, with this scope: <code>links:write</code>. The new short URL
+      is in <code>data.attributes.shortUrl</code>. A key can make 100 requests per minute.
+    </p>
+    <pre>
+      curl --request POST \
+        --header 'Content-Type: application/vnd.api+json' \
+        --header 'Accept: application/vnd.api+json' \
+        --header 'Authorization: Bearer nvp_...' \
+        --data '{ "data": { "type": "link", "attributes": { "original": "https://example.com/spring-sale" } } }' \
+        https://api.{{ DOMAIN }}/v1/links
+    </pre>
+
+    <h3 id="redirects">
+      Redirect old paths on Firebase Hosting
+    </h3>
+    <p>
+      Keep the old domain on Firebase Hosting. Add the redirects to <code>firebase.json</code>,
+      remove the rewrites that have <code>dynamicLinks</code>, and deploy:
+    </p>
+    <pre>
+      {
+        "hosting": {
+          "redirects": [
+            {
+              "source": "/spring",
+              "destination": "https://{{ DOMAIN }}/NEW_CODE",
+              "type": 302
+            }
+          ]
+        }
+      }
+    </pre>
+
+    <h2 id="custom-domain">
+      Use your own domain for new links
+    </h2>
+    <p>
+      Use a different subdomain from your old links, for example <code>go.example.com</code>. If you
+      point the old domain at nvp.gg, its old paths return a "not found" page. Add the subdomain under
+      "Domains" in the dashboard, and follow the DNS steps there.
+    </p>
+  </main>
+@end

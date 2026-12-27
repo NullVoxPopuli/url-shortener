@@ -5,6 +5,7 @@ import config from '#config';
 const docsOrigin = config.docsOrigin;
 const privacyUrl = docsOrigin + '/privacy';
 const termsUrl = docsOrigin + '/terms';
+const migrationGuideUrl = docsOrigin + '/firebase-dynamic-links';
 const githubUrl = 'https://github.com/NullVoxPopuli/';
 const discordUrl = 'http://discord.gg/cTvtmJhFNY';
 const twitterUrl = 'https://x.com/nullvoxpopuli';
@@ -16,11 +17,11 @@ export const Footer = <template>
   <footer class="surface footer-shell">
     <div class="top-row">
       <div class="left-copy">
-        Coming from g.co?
-        (shutdown on <GCoShutdown />)?
+        Coming from <FirebaseDynamicLinks />
+        (shutdown on January 11, 2027)?
 
         <br>
-        (aka <FirebaseDynamicLinks />)
+        <a href={{migrationGuideUrl}}>Read the migration guide</a>
       </div>
 
       <div class="right-copy">
@@ -173,14 +174,8 @@ const SocialSpriteSheet = <template>
   </svg>
 </template>;
 
-const GCoShutdown = <template>
-  <ExternalLink href="https://developers.googleblog.com/en/google-url-shortener-links-will-no-longer-be-available/">
-    August 25, 2025
-  </ExternalLink>
-</template>;
-
 const FirebaseDynamicLinks = <template>
-  <ExternalLink href="https://firebase.google.com/docs/dynamic-links/">
+  <ExternalLink href="https://firebase.google.com/support/dynamic-links-faq">
     Firebase Dynamic Links
   </ExternalLink>
 </template>;
