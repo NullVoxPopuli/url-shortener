@@ -35,6 +35,14 @@ export default class Link extends BaseModel {
   @column()
   declare original: string;
 
+  /** null = iOS visitors go to `original` */
+  @column()
+  declare iosUrl: string | null;
+
+  /** null = Android visitors go to `original` */
+  @column()
+  declare androidUrl: string | null;
+
   /**
    * null = the default short domain
    */

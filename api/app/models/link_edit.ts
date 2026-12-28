@@ -4,7 +4,7 @@ import Link from './link.js';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 
 /**
- * One row per change to a link's destination or expiration. The rows
+ * One row per change to a link's destinations or expiration. The rows
  * are the edit history, and the monthly edit quota counts them.
  */
 export default class LinkEdit extends BaseModel {
@@ -25,6 +25,12 @@ export default class LinkEdit extends BaseModel {
 
   @column()
   declare previousOriginal: string;
+
+  @column()
+  declare previousIosUrl: string | null;
+
+  @column()
+  declare previousAndroidUrl: string | null;
 
   @column.dateTime()
   declare previousExpiresAt: DateTime | null;

@@ -22,6 +22,7 @@ export interface LinkEditing {
   /** null = unlimited. 0 disables the Edit button. */
   remaining: number | null;
   canSetExpiration: boolean;
+  canSetDeviceDestinations: boolean;
   start: (link: Link) => unknown;
   cancel: () => unknown;
   save: (link: Link, editable: Link) => unknown;
@@ -91,6 +92,12 @@ class QrDisclosure extends Component<QrDisclosureSignature> {
 
 const ShortLinkCell: TOC<CellSignature<Link>> = <template>
   <a href={{@row.data.shortUrl}} target="_blank" rel="noopener noreferrer">{{@row.data.shortUrl}}</a>
+  {{#if @row.data.iosUrl}}
+    <Badge data-test-ios title="iOS visitors have their own destination">iOS</Badge>
+  {{/if}}
+  {{#if @row.data.androidUrl}}
+    <Badge data-test-android title="Android visitors have their own destination">Android</Badge>
+  {{/if}}
   {{#unless @row.data.isActive}}
     <p class="inactive" data-test-inactive>
       <Badge @variant="danger">Inactive</Badge>
@@ -110,6 +117,30 @@ const ShortLinkCell: TOC<CellSignature<Link>> = <template>
           >{{@row.data.original}}</a>
         </dd>
       </div>
+      {{#if @row.data.iosUrl}}
+        <div class="link-details-row">
+          <dt>iOS URL</dt>
+          <dd>
+            <a
+              href={{@row.data.iosUrl}}
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{@row.data.iosUrl}}</a>
+          </dd>
+        </div>
+      {{/if}}
+      {{#if @row.data.androidUrl}}
+        <div class="link-details-row">
+          <dt>Android URL</dt>
+          <dd>
+            <a
+              href={{@row.data.androidUrl}}
+              target="_blank"
+              rel="noopener noreferrer"
+            >{{@row.data.androidUrl}}</a>
+          </dd>
+        </div>
+      {{/if}}
     </dl>
   </details>
 
@@ -267,6 +298,7 @@ export class LinksTable extends Component<Signature> {
             <EditLinkForm
               @link={{link}}
               @canSetExpiration={{@editing.canSetExpiration}}
+              @canSetDeviceDestinations={{@editing.canSetDeviceDestinations}}
               @isSaving={{if @isDeleting true false}}
               @onSave={{fn @editing.save link}}
               @onCancel={{@editing.cancel}}

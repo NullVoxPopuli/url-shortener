@@ -21,6 +21,7 @@ export interface Plan {
    */
   linkEditsPerMonth: number | null;
   linkExpiration: boolean;
+  deviceDestinations: boolean;
 }
 
 /**
@@ -33,7 +34,14 @@ export interface PlanResource extends Plan {
 }
 
 export interface Overage {
-  resource: 'links' | 'linkEdits' | 'expiringLinks' | 'customDomains' | 'apiKeys' | 'teammates';
+  resource:
+    | 'links'
+    | 'linkEdits'
+    | 'expiringLinks'
+    | 'deviceLinks'
+    | 'customDomains'
+    | 'apiKeys'
+    | 'teammates';
   used: number;
   limit: number;
 }
@@ -96,6 +104,11 @@ export interface Link {
   shortUrl: string;
   domain: string | null;
   original: string;
+  /**
+   * Where iOS and Android visitors go instead. null = `original`
+   */
+  iosUrl: string | null;
+  androidUrl: string | null;
   visits: number;
   createdAt: string;
   updatedAt: string;

@@ -6,6 +6,7 @@ import { notAuthorized, notFound, paymentRequired, unprocessable } from '#except
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
 import { parseDestination } from '#services/destination';
+import { parseDeviceDestination } from '#services/device_destinations';
 import { renderLink } from '#services/links';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
@@ -13,9 +14,10 @@ import { isUUID } from '#utils/uuid';
 /**
  * PATCH /v1/links/:id
  *
- * Changes the destination and / or the expiration of a link. Both are
+ * Changes the destinations and / or the expiration of a link. Both are
  * plan features: every change counts against the plan's monthly edit
- * quota, and setting an expiration needs a plan that includes it.
+ * quota, and setting an expiration or a device destination needs a plan
+ * that includes it.
  */
 export async function updateLink(context: HttpContext) {
   let { request } = context;
@@ -49,7 +51,7 @@ export async function updateLink(context: HttpContext) {
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
   let changes = parseChanges(input.attributes);
 
-  if (!changes.original && !changes.expiresAt) {
+  if (Object.values(changes).every((change) => !change)) {
     // Nothing to change: no edit is spent.
     return render();
   }
@@ -69,15 +71,34 @@ export async function updateLink(context: HttpContext) {
     throw paymentRequired('Payment required', 'Link expiration is not included in your plan');
   }
 
+  // After a downgrade, the URLs a link already has can stay or be cleared.
+  let setsDeviceDestination =
+    (changes.iosUrl?.value && changes.iosUrl.value !== link.iosUrl) ||
+    (changes.androidUrl?.value && changes.androidUrl.value !== link.androidUrl);
+
+  if (setsDeviceDestination && !quota.plan.deviceDestinations) {
+    throw paymentRequired('Payment required', 'Device destinations are not included in your plan');
+  }
+
   let edit = new LinkEdit();
   edit.link_id = link.id;
   edit.account_id = account.id;
   edit.edited_by = user.id;
   edit.previousOriginal = link.original;
+  edit.previousIosUrl = link.iosUrl;
+  edit.previousAndroidUrl = link.androidUrl;
   edit.previousExpiresAt = link.expiresAt ?? null;
 
   if (changes.original) {
     link.original = changes.original.value;
+  }
+
+  if (changes.iosUrl) {
+    link.iosUrl = changes.iosUrl.value;
+  }
+
+  if (changes.androidUrl) {
+    link.androidUrl = changes.androidUrl.value;
   }
 
   if (changes.expiresAt) {
@@ -101,12 +122,22 @@ export async function updateLink(context: HttpContext) {
  */
 function parseChanges(attributes: Record<string, unknown>) {
   let original: { value: string } | null = null;
+  let iosUrl: { value: string | null } | null = null;
+  let androidUrl: { value: string | null } | null = null;
   let expiresAt: { value: DateTime | null } | null = null;
 
   if ('original' in attributes) {
     let raw = String(attributes.original ?? '');
 
     original = { value: parseDestination(raw).toString() };
+  }
+
+  if ('iosUrl' in attributes) {
+    iosUrl = { value: parseDeviceDestination(attributes.iosUrl) };
+  }
+
+  if ('androidUrl' in attributes) {
+    androidUrl = { value: parseDeviceDestination(attributes.androidUrl) };
   }
 
   if ('expiresAt' in attributes) {
@@ -129,5 +160,5 @@ function parseChanges(attributes: Record<string, unknown>) {
     }
   }
 
-  return { original, expiresAt };
+  return { original, iosUrl, androidUrl, expiresAt };
 }

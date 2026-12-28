@@ -31,6 +31,7 @@ function editing(overrides?: Partial<LinkEditing>): LinkEditing {
     id: null,
     remaining: null,
     canSetExpiration: true,
+    canSetDeviceDestinations: true,
     start: () => {},
     cancel: () => {},
     save: () => {},
@@ -51,6 +52,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
         <EditLinkForm
           @link={{link}}
           @canSetExpiration={{true}}
+          @canSetDeviceDestinations={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -77,6 +79,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
         <EditLinkForm
           @link={{link}}
           @canSetExpiration={{true}}
+          @canSetDeviceDestinations={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -102,6 +105,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
         <EditLinkForm
           @link={{link}}
           @canSetExpiration={{true}}
+          @canSetDeviceDestinations={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -120,7 +124,36 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
     assert.verifySteps(['expiresAt=null']);
   });
 
-  test('no expiration input when the plan has none', async function (assert) {
+  test('device destinations can be set and cleared', async function (assert) {
+    const link = pushLink(this.owner, { iosUrl: 'https://example.com/ios' });
+    const onSave = (editable: Link) => assert.step(changedOn(this.owner, editable));
+    const onCancel = () => assert.step('cancel');
+
+    await render(
+      <template>
+        <EditLinkForm
+          @link={{link}}
+          @canSetExpiration={{true}}
+          @canSetDeviceDestinations={{true}}
+          @isSaving={{false}}
+          @onSave={{onSave}}
+          @onCancel={{onCancel}}
+        />
+      </template>
+    );
+
+    assert.dom('input[name="iosUrl"]').hasValue('https://example.com/ios');
+    assert.dom('input[name="androidUrl"]').hasValue('');
+    assert.dom('fieldset').containsText('Most iPads identify as a Mac');
+
+    await fillIn('input[name="iosUrl"]', '');
+    await fillIn('input[name="androidUrl"]', 'https://example.com/android');
+    await click('button[type="submit"]');
+
+    assert.verifySteps(['iosUrl=null&androidUrl="https://example.com/android"']);
+  });
+
+  test('no inputs for features that the plan does not have', async function (assert) {
     const link = pushLink(this.owner);
     const onSave = (editable: Link) => assert.step(`save:${changedOn(this.owner, editable)}`);
     const onCancel = () => assert.step('cancel');
@@ -130,6 +163,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
         <EditLinkForm
           @link={{link}}
           @canSetExpiration={{false}}
+          @canSetDeviceDestinations={{false}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -138,6 +172,8 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
     );
 
     assert.dom('input[name="expiresAt"]').doesNotExist();
+    assert.dom('input[name="iosUrl"]').doesNotExist();
+    assert.dom('input[name="androidUrl"]').doesNotExist();
 
     // nothing changed: the cache reports no changed fields
     await click('button[type="submit"]');
@@ -159,6 +195,7 @@ module('Rendering | dashboard | EditLinkForm record', function (hooks) {
         <EditLinkForm
           @link={{link}}
           @canSetExpiration={{true}}
+          @canSetDeviceDestinations={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}

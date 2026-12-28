@@ -102,6 +102,7 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
           monthlyLinkLimit: 15,
           linkEditsPerMonth: 0,
           linkExpiration: false,
+          deviceDestinations: false,
         },
         at: 1788264000,
         overages: [],
@@ -127,6 +128,7 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
           monthlyLinkLimit: 15,
           linkEditsPerMonth: 0,
           linkExpiration: false,
+          deviceDestinations: false,
         },
         at: 1788264000,
         overages: [

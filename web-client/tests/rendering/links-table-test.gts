@@ -48,6 +48,18 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
       .exists({ count: 2 });
   });
 
+  test('a link with device destinations is marked, with the URLs in its details', async function (assert) {
+    const links = [makeLink({ iosUrl: 'https://example.com/ios' })];
+
+    await render(
+      <template><LinksTable @links={{links}} @watermark={{true}} /></template>
+    );
+
+    assert.dom('[data-test-ios]').hasText('iOS');
+    assert.dom('[data-test-android]').doesNotExist();
+    assert.dom('.link-details a[href="https://example.com/ios"]').exists();
+  });
+
   test('no Actions column without @onDelete', async function (assert) {
     const links = [makeLink()];
 

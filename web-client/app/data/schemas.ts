@@ -30,6 +30,7 @@ export const SCHEMAS = [
       { kind: 'field', name: 'apiKeys' },
       { kind: 'field', name: 'linkEditsPerMonth' },
       { kind: 'field', name: 'linkExpiration' },
+      { kind: 'field', name: 'deviceDestinations' },
     ],
   }),
   withDefaults({
@@ -38,6 +39,8 @@ export const SCHEMAS = [
       { kind: 'field', name: 'shortUrl' },
       { kind: 'field', name: 'domain' },
       { kind: 'field', name: 'original' },
+      { kind: 'field', name: 'iosUrl' },
+      { kind: 'field', name: 'androidUrl' },
       { kind: 'field', name: 'visits' },
       { kind: 'field', name: 'createdAt' },
       { kind: 'field', name: 'updatedAt' },

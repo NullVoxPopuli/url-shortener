@@ -58,7 +58,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Create links',
         description:
-          'Creates a short link on the account. Body is a { json:api } resource document: { "data": { "type": "link", "attributes": { "original": "https://...", "domain": "optional-custom-domain" } } }. Accepts an API key with the `links:write` scope.',
+          'Creates a short link on the account. Body is a { json:api } resource document: { "data": { "type": "link", "attributes": { "original": "https://...", "domain": "optional-custom-domain" } } }. Optional `iosUrl` and `androidUrl` attributes send iPhone and Android visitors to a different http or https URL, for example an App Store or Google Play page. Everyone else goes to `original`, and so do most iPads, because they identify as a Mac. These two need a plan that includes device destinations (402 otherwise). Accepts an API key with the `links:write` scope.',
         security: [{ apiKey: [] }],
         parameters: [accountParam, includeParam('ownedBy,createdBy')],
       },
@@ -111,7 +111,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       patch: {
         summary: 'Edit link',
         description:
-          "Changes the link's destination (`original`) and / or its expiration (`expiresAt`, ISO 8601 or null to clear). Members can edit only the links they made, and admins can edit any link (403 otherwise). Each link's `canChange` attribute says whether the caller can edit and delete it. Accepts an API key with the `links:write` scope. Every change spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise).",
+          "Changes the link's destination (`original`), its destinations for iOS and Android (`iosUrl` and `androidUrl`, null to clear), and / or its expiration (`expiresAt`, ISO 8601 or null to clear). Members can edit only the links they made, and admins can edit any link (403 otherwise). Each link's `canChange` attribute says whether the caller can edit and delete it. Accepts an API key with the `links:write` scope. Every request that changes something spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise). Setting `iosUrl` or `androidUrl` needs a plan that includes device destinations (402 otherwise).",
         security: [{ apiKey: [] }],
         parameters: [dynamicSegment('id'), accountParam, includeParam('ownedBy,createdBy')],
         responses: {
@@ -130,6 +130,8 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                       id: 'link-uuid',
                       attributes: {
                         original: 'https://example.com/new-destination',
+                        iosUrl: 'https://apps.apple.com/app/id123456789',
+                        androidUrl: null,
                         expiresAt: '2027-01-01T00:00:00.000Z',
                       },
                     },
@@ -416,6 +418,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                           monthlyLinkLimit: 10000,
                           linkEditsPerMonth: 500,
                           linkExpiration: true,
+                          deviceDestinations: true,
                         },
                       },
                     ],
