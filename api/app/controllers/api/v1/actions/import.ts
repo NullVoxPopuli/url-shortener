@@ -51,7 +51,7 @@ export async function importLinks(context: HttpContext) {
         ? Infinity
         : plan.monthlyLinkLimit - (await linksThisMonth(account.id, trx));
 
-    return saveAll(links, domain, room, trx);
+    return saveAll(links, { accountId: account.id, domain, room }, trx);
   });
 
   return { meta: { results } };
@@ -79,12 +79,11 @@ function newLink(
 
 async function saveAll(
   links: (Link | JsonApiException)[],
-  domain: string | null,
-  room: number,
+  { accountId, domain, room }: { accountId: string; domain: string | null; room: number },
   trx: TransactionClientContract
 ): Promise<Result[]> {
   let paths = links.flatMap((link) => (link instanceof Link && link.path ? [link.path] : []));
-  let holders = domain ? await pathHolders(domain, paths, trx) : new Map<string, Link>();
+  let holders = domain ? await pathHolders(accountId, domain, paths, trx) : new Map<string, Link>();
   let accepted: Link[] = [];
 
   let planned = links.map((link) => {
@@ -103,7 +102,7 @@ async function saveAll(
   // Another request took a path after the lookup above.
   if (domain && created.size < accepted.length) {
     let lost = accepted.flatMap((link) => (created.has(link.id) || !link.path ? [] : [link.path]));
-    let winners = await pathHolders(domain, lost, trx);
+    let winners = await pathHolders(accountId, domain, lost, trx);
 
     for (let path of lost) {
       let winner = winners.get(path);
@@ -117,11 +116,7 @@ async function saveAll(
     if (created.has(link.id)) return linkResult('created', link);
 
     let holder = holders.get(link.path!)!;
-    let isSame =
-      holder.id !== link.id &&
-      holder.owned_by === link.owned_by &&
-      holder.original === link.original &&
-      !holder.deletedAt;
+    let isSame = holder.id !== link.id && holder.original === link.original && !holder.deletedAt;
 
     return isSame ? linkResult('exists', holder) : errorResult(pathTaken(link, holder));
   });
@@ -151,7 +146,7 @@ async function insert(links: Link[], trx: TransactionClientContract) {
         updated_at: now,
       }))
     )
-    .onConflict(['domain', 'path'])
+    .onConflict(['domain', 'path', 'owned_by'])
     .ignore();
 
   // Lucid does not support `returning` on SQLite.

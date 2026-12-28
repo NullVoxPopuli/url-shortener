@@ -148,8 +148,8 @@ test.group('Custom domains', (group) => {
       domain: 'creation.example.com',
     });
 
-    early.assertStatus(422);
-    assert.include(early.body().errors[0].detail, 'is not set up yet');
+    early.assertStatus(201);
+    assert.isFalse(early.body().data.attributes.isDomainReady);
 
     await CustomDomain.query()
       .where('hostname', 'creation.example.com')
@@ -165,6 +165,7 @@ test.group('Custom domains', (group) => {
     const attributes = response.body().data.attributes;
 
     assert.strictEqual(attributes.domain, 'creation.example.com');
+    assert.isTrue(attributes.isDomainReady);
     assert.ok(attributes.shortUrl.startsWith('https://creation.example.com/'));
   });
 

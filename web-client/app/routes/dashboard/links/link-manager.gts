@@ -35,6 +35,10 @@ function hasNoEdits(billing: BillingStatus) {
   return billing.plan.linkEditsPerMonth === 0;
 }
 
+function needsSetup(domains: CustomDomain[], hostname: string) {
+  return domains.some((domain) => domain.hostname === hostname && !domain.isVerified);
+}
+
 function errorMessage(error: unknown) {
   return messageFrom(error);
 }
@@ -230,18 +234,19 @@ export default class LinkManager extends Component<Signature> {
                                     <option value={{domain.hostname}} disabled>
                                       {{domain.hostname}} (inactive)
                                     </option>
-                                  {{else if domain.isVerified}}
+                                  {{else}}
                                     <option
                                       value={{domain.hostname}}
-                                    >{{domain.hostname}}</option>
-                                  {{else}}
-                                    <option value={{domain.hostname}} disabled>
-                                      {{domain.hostname}} (setup needed)
-                                    </option>
+                                    >{{domain.hostname}}{{unless domain.isVerified " (not set up)"}}</option>
                                   {{/if}}
                                 {{/each}}
                               </select>
                             </label>
+                            {{#if (needsSetup domainsDoc.data this.domain)}}
+                              <p class="domain-warning warning" data-test-domain-warning>{{this.domain}}
+                                is not set up yet, so this link will not work until you finish its setup under
+                                <a href="/{{shortAccountId @accountId}}/domains">Domains</a>.</p>
+                            {{/if}}
                           {{/if}}
                         </:content>
                       </Request>
@@ -362,6 +367,11 @@ export default class LinkManager extends Component<Signature> {
 
       .create-form-devices {
         flex-basis: 100%;
+      }
+
+      .create-form .domain-warning {
+        flex-basis: 100%;
+        margin: 0;
       }
 
       .create-path {

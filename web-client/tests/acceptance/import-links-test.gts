@@ -241,7 +241,7 @@ module('Acceptance | import links', function (hooks) {
     ]);
   });
 
-  test('a domain that is not set up can be used for the preview only', async function (assert) {
+  test('a domain that is not set up has a warning, and can be used', async function (assert) {
     isVerified = false;
 
     await visit('/aaaaaaaa/import-links');
@@ -250,8 +250,8 @@ module('Acceptance | import links', function (hooks) {
 
     await select('select[name="domain"]', DOMAIN);
     assert.dom('.problems').containsText('Row 2: The path "a b"');
-    assert.dom('[data-test-not-ready]').exists();
-    assert.dom('.start-import').doesNotExist();
+    assert.dom('[data-test-not-ready]').containsText('will not work until');
+    assert.dom('.start-import').exists();
   });
 
   test('columns can be chosen, and an unreadable file is refused', async function (assert) {

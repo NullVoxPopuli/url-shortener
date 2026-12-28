@@ -124,10 +124,15 @@ export interface Link {
   previewImageUrl: string | null;
   deletedAt: string | null;
   /**
-   * False when the link's custom domain is over the plan's limit.
-   * The link does not redirect.
+   * False when the link's custom domain is over the plan's limit, or no
+   * longer in the account. The link does not redirect.
    */
   isActive: boolean;
+  /**
+   * False until the custom domain's DNS and certificate are ready. The
+   * short URL does not work yet.
+   */
+  isDomainReady: boolean;
   /**
    * Whether the signed-in user can edit or delete this link.
    */

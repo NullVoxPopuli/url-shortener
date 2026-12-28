@@ -105,7 +105,7 @@ module('Acceptance | custom path', function (hooks) {
       return { body: { data: { type: 'billing-status', id, attributes } } };
     });
     respond('GET /v1/domains', () => {
-      const { id, ...attributes } = makeDomain({ hostname: 'go.example.com', isVerified: true });
+      const { id, ...attributes } = makeDomain({ hostname: 'go.example.com' });
 
       return {
         body: {
@@ -132,6 +132,7 @@ module('Acceptance | custom path', function (hooks) {
 
     await fillIn('.create-form input[name="url"]', 'https://example.com/');
     await select('select[name="domain"]', 'go.example.com');
+    assert.dom('[data-test-domain-warning]').containsText('go.example.com is not set up yet');
     await fillIn('.create-form input[name="path"]', 'taken');
     assert.dom('.create-form .preview').containsText('https://go.example.com/taken');
 

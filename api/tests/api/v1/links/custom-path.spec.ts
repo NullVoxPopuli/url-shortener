@@ -335,22 +335,36 @@ test.group('Custom paths | edit', (group) => {
     await assertStatus(200, patch(client, user, link.id, { path: null }));
   });
 
-  test("a link cannot take a path on a domain that is now another account's", async ({
-    client,
-  }) => {
+  test("a former account's links do not redirect or hold paths", async ({ client }) => {
     let { user, account, domain } = await withDomain();
     let next = await createNewAccount();
-    let link = await createLink(user, account, { domain, path: 'spring' });
+    let link = await createLink(user, account, {
+      domain,
+      path: 'spring',
+      original: 'https://example.com/former',
+    });
+
+    await CustomLink.create({ name: 'legacy', link_id: link.id });
+    await assertLocation('https://example.com/former', visit(client, domain, 'spring'));
 
     await overridePlan(next.account, 'pro');
     await CustomDomain.query().where('hostname', domain).update({ account_id: next.account.id });
 
+    for (let path of ['spring', 'legacy', link.encodedId]) {
+      await assertStatus(404, visit(client, domain, path));
+
+      // Plans without a domain limit had no check at all.
+      await account.merge({ isInternal: true }).save();
+      await assertStatus(404, visit(client, domain, path));
+      await account.merge({ isInternal: false }).save();
+    }
+
     await assertStatus(422, patch(client, user, link.id, { path: 'login' }));
-    assertPathError(
-      await post(client, next.user, { domain, path: 'spring' }),
-      409,
-      'another account'
-    );
+
+    for (let path of ['spring', 'legacy']) {
+      await assertStatus(201, post(client, next.user, { domain, path }));
+      await assertLocation('https://emberjs.com/', visit(client, domain, path));
+    }
   });
 });
 

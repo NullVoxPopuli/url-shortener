@@ -101,12 +101,17 @@ const ShortLinkCell: TOC<CellSignature<Link>> = <template>
   {{#if @row.data.androidUrl}}
     <Badge data-test-android title="Android visitors have their own destination">Android</Badge>
   {{/if}}
-  {{#unless @row.data.isActive}}
-    <p class="inactive" data-test-inactive>
+  {{#if (not @row.data.isActive)}}
+    <p class="notice" data-test-inactive>
       <Badge @variant="danger">Inactive</Badge>
-      Its domain is over your plan's limit, so it does not redirect.
+      Its domain is over your plan's limit or no longer in this account, so it does not redirect.
     </p>
-  {{/unless}}
+  {{else if (not @row.data.isDomainReady)}}
+    <p class="notice" data-test-not-ready>
+      <Badge>Not live yet</Badge>
+      {{@row.data.domain}} is not set up. Finish its setup under Domains.
+    </p>
+  {{/if}}
   <details class="link-details">
     <summary>Details</summary>
     <dl>
@@ -148,7 +153,7 @@ const ShortLinkCell: TOC<CellSignature<Link>> = <template>
   </details>
 
   <style scoped>
-    .inactive {
+    .notice {
       margin: var(--gap-1) 0 0;
       font-size: 0.85rem;
     }

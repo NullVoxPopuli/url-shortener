@@ -127,6 +127,7 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
     previewImageUrl: null,
     deletedAt: null,
     isActive: true,
+    isDomainReady: true,
     canChange: true,
     ...overrides,
   } as unknown as Link;

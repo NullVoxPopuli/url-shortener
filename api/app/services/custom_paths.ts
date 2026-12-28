@@ -64,7 +64,7 @@ export async function saveLink(link: Link, edit?: LinkEdit) {
     if (link.path && isUniqueViolation(error)) {
       let holder = await Link.query()
         .withScopes((scopes) => scopes.withDeleted())
-        .where({ domain: link.domain, path: link.path })
+        .where({ domain: link.domain, path: link.path, owned_by: link.owned_by })
         .first();
 
       if (holder) throw pathTaken(link, holder);
@@ -81,15 +81,16 @@ export async function saveLink(link: Link, edit?: LinkEdit) {
 async function refuseLegacyName(link: Link) {
   let names = await CustomLink.query()
     .where('name', link.path!)
-    .whereHas('link', (query) => query.where('domain', link.domain!));
+    .whereHas('link', (query) => query.where({ domain: link.domain, owned_by: link.owned_by }));
 
   if (names.some((name) => name.link_id !== link.id)) throw pathTaken(link);
 }
 
 /**
- * The links that hold these paths on the domain, by path.
+ * The account's links that hold these paths on the domain, by path.
  */
 export async function pathHolders(
+  accountId: string,
   domain: string,
   paths: string[],
   client: TransactionClientContract
@@ -100,11 +101,11 @@ export async function pathHolders(
 
   let names = await CustomLink.query({ client })
     .whereIn('name', paths)
-    .whereHas('link', (query) => query.where('domain', domain))
+    .whereHas('link', (query) => query.where({ domain, owned_by: accountId }))
     .preload('link', (query) => query.withScopes((scopes) => scopes.withDeleted()));
   let links = await Link.query({ client })
     .withScopes((scopes) => scopes.withDeleted())
-    .where('domain', domain)
+    .where({ domain, owned_by: accountId })
     .whereIn('path', paths);
 
   for (let { name, link } of names) holders.set(name, link);
@@ -113,12 +114,8 @@ export async function pathHolders(
   return holders;
 }
 
-export function pathTaken(link: Pick<Link, 'domain' | 'path' | 'owned_by'>, holder?: Link) {
+export function pathTaken(link: Pick<Link, 'domain' | 'path'>, holder?: Link) {
   let url = `${link.domain}/${link.path}`;
-
-  if (holder && holder.owned_by !== link.owned_by) {
-    return conflict(`${url} is used by a link in another account`, FIELD);
-  }
 
   if (holder?.deletedAt) {
     return conflict(

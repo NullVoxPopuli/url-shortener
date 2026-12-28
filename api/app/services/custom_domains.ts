@@ -13,7 +13,8 @@ export function domainsQuery(context: HttpContext, domainLimit: number | null) {
 }
 
 /**
- * Throws unless the account can put links on the hostname now.
+ * Throws unless the account can put links on the hostname. It does not
+ * need to be set up yet, so that its links can exist before its DNS changes.
  * `domainLimit` is the plan's `customDomains`.
  */
 export async function assertUsableDomain(
@@ -36,10 +37,6 @@ export async function assertUsableDomain(
       'Payment required',
       `${hostname} is over your plan's custom domain limit`
     );
-  }
-
-  if (!owned.verifiedAt) {
-    throw unprocessable(`${hostname} is not set up yet. Check its setup under Domains.`);
   }
 }
 

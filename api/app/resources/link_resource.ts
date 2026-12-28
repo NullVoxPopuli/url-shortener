@@ -34,6 +34,8 @@ export default class LinkResource extends JsonApiResource<Link> {
       shortUrl: this.resource.shortUrl,
       /** Loaded by the `withDomainStatus` scope, which `linksQuery` applies. */
       isActive: Boolean(this.resource.$extras.domain_is_active),
+      /** False until the custom domain's DNS and certificate are ready. */
+      isDomainReady: Boolean(this.resource.$extras.domain_is_ready),
       /** Loaded by the `withPermissions` scope, which `linksQuery` applies. */
       canChange: Boolean(this.resource.$extras.can_change),
     };

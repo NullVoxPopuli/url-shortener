@@ -204,7 +204,7 @@ test.group('POST /v1/links/import', (group) => {
     assert.include(results[1].error.detail, 'deleted link');
   });
 
-  test("another account's link is never reported as existing", async ({ client }) => {
+  test("a former account's link does not hold its path", async ({ client }) => {
     let { user, account, domain } = await withDomain();
     let next = await createNewAccount();
 
@@ -212,12 +212,13 @@ test.group('POST /v1/links/import', (group) => {
     await overridePlan(next.account, 'essentials');
     await CustomDomain.query().where('hostname', domain).update({ account_id: next.account.id });
 
-    let [result] = await resultsOf(
-      send(client, next.user, { domain, links: [{ original: 'https://example.com/', path: 'a' }] })
-    );
+    let body = { domain, links: [{ original: 'https://example.com/', path: 'a' }] };
+    let [first] = await resultsOf(send(client, next.user, body));
+    let [second] = await resultsOf(send(client, next.user, body));
 
-    assert.strictEqual(result.status, 'error');
-    assert.include(result.error.detail, 'another account');
+    assert.strictEqual(first.status, 'created');
+    assert.strictEqual(second.status, 'exists');
+    assert.strictEqual(second.id, first.id);
   });
 
   test('rows over the monthly limit get an error', async ({ client }) => {
@@ -285,13 +286,20 @@ test.group('POST /v1/links/import', (group) => {
   });
 
   test('refuses a domain that the account cannot use', async ({ client }) => {
-    let { user, domain } = await withDomain();
+    let { domain } = await withDomain();
     let other = await createNewAccount();
 
     await assertStatus(422, send(client, other.user, { domain, links: urls(1) }));
+  });
+
+  test('works before the domain is set up', async ({ client }) => {
+    let { user, domain } = await withDomain();
 
     await CustomDomain.query().where('hostname', domain).update({ verified_at: null });
-    await assertStatus(422, send(client, user, { domain, links: urls(1) }));
+
+    let results = await resultsOf(send(client, user, { domain, links: urls(2) }));
+
+    assert.deepEqual(statuses(results), ['created', 'created']);
   });
 
   test('needs a login or an API key with links:write', async ({ client }) => {

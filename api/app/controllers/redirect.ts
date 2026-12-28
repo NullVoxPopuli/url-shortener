@@ -35,7 +35,11 @@ export default class LinksController {
     }
 
     if (!link && hostname) {
-      let named = await Link.query().where({ domain: hostname, path: id }).first();
+      // A former account's links can still have the same path.
+      let named = await Link.query()
+        .where({ domain: hostname, path: id })
+        .whereIn('owned_by', CustomDomain.query().select('account_id').where('hostname', hostname))
+        .first();
 
       if (named) {
         link = await this.getBestResult(named.id, hostname);

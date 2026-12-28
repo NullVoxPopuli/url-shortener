@@ -48,14 +48,8 @@ function isOverQuota(billing: BillingStatus, count: number) {
   return remaining !== null && count > remaining;
 }
 
-/**
- * A domain that is not set up yet can be chosen, to check the file
- * before its DNS changes.
- */
-function isReady(domains: CustomDomain[], hostname: string) {
-  return (
-    hostname === '' || domains.some((domain) => domain.hostname === hostname && domain.isVerified)
-  );
+function needsSetup(domains: CustomDomain[], hostname: string) {
+  return domains.some((domain) => domain.hostname === hostname && !domain.isVerified);
 }
 
 function selectedOf(event: Event) {
@@ -361,7 +355,7 @@ export class LinkImport extends Component<Signature> {
                           <option
                             value={{domain.hostname}}
                             selected={{isSame this.domain domain.hostname}}
-                          >{{domain.hostname}}{{unless domain.isVerified " (preview only)"}}</option>
+                          >{{domain.hostname}}{{unless domain.isVerified " (not set up)"}}</option>
                         {{/if}}
                       {{/each}}
                     </select>
@@ -515,18 +509,17 @@ export class LinkImport extends Component<Signature> {
 
                 <Request @request={{@domains}} @autorefresh="invalid">
                   <:content as |domainsDoc|>
-                    {{#if (isReady domainsDoc.data this.domain)}}
-                      <div class="actions">
-                        <Button class="start-import" @variant="primary" @onClick={{this.start}}>
-                          Import links
-                        </Button>
-                      </div>
-                    {{else}}
+                    {{#if (needsSetup domainsDoc.data this.domain)}}
                       <p class="warning" data-test-not-ready>{{this.domain}}
-                        is not set up yet, so you can only check the file now. Finish the setup under
-                        <a href="/{{shortAccountId @accountId}}/domains">Domains</a>, and then
-                        import it.</p>
+                        is not set up yet. You can import now, but the links will not work until you
+                        finish the setup under
+                        <a href="/{{shortAccountId @accountId}}/domains">Domains</a>.</p>
                     {{/if}}
+                    <div class="actions">
+                      <Button class="start-import" @variant="primary" @onClick={{this.start}}>
+                        Import links
+                      </Button>
+                    </div>
                   </:content>
                   {{! The options section shows the message. }}
                   <:error></:error>

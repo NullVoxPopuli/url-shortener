@@ -8,6 +8,7 @@ import { Badge, Button, InlineConfirmButton } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
+import { invalidateLinks } from '#app/data/link-import';
 import { createDomain, deleteDomain, updateDomainApps, verifyDomain } from '#app/data/requests';
 
 import { formatDate } from '../format';
@@ -73,7 +74,13 @@ export default class DomainManager extends Component<Signature> {
   };
 
   check = async (domain: CustomDomain) => {
+    const wasVerified = domain.isVerified;
+
     await this.store.request(verifyDomain(domain, this.args.accountId));
+
+    // The links say whether their domain is ready.
+    if (domain.isVerified !== wasVerified) invalidateLinks(this.store);
+
     this.checkedIds = new Set([...this.checkedIds, domain.id]);
   };
 
@@ -113,6 +120,7 @@ export default class DomainManager extends Component<Signature> {
 
     try {
       await this.store.request(deleteDomain(domain, this.args.accountId));
+      invalidateLinks(this.store);
     } catch (error) {
       this.error = messageFrom(error);
 

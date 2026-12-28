@@ -76,8 +76,8 @@
     <ul>
       <li>
         <strong>Move the domain to nvp.gg</strong>: you create each link again with the same path, so the
-        short URL stays the same, for example <code>https://go.example.com/spring</code>. The old links do not work for a
-        short time during the move. See <a href="#custom-domain">Keep your domain and paths</a>.
+        short URL stays the same, for example <code>https://go.example.com/spring</code>. The old links can
+        stop for up to an hour while the certificate is made. See <a href="#custom-domain">Keep your domain and paths</a>.
       </li>
       <li>
         <strong>Keep the domain at your web host</strong>: the host redirects each old path to a new
@@ -203,10 +203,9 @@
       Keep your domain and paths
     </h2>
     <p>
-      This needs a plan with custom domains. You can create links on a domain only after its DNS record
-      points at nvp.gg and its certificate is ready, so you cannot create them in advance. From the DNS
-      change until you create a link, its old URL does not work. The certificate can take an hour.
-      Prepare everything first, and choose a quiet time:
+      This needs a plan with custom domains. Create all the links first, and change the DNS record
+      last. After the DNS change, the old URLs do not work until the domain's certificate is ready, which
+      can take an hour, so choose a quiet time:
     </p>
     <ol>
       <li>
@@ -221,16 +220,16 @@
         does not affect the old links.
       </li>
       <li>
-        Open the exported file on the <a href="#import">import page</a>, and select this domain. You
-        cannot import yet, but the preview shows the rows that have problems. Correct them now.
+        Open the exported file on the <a href="#import">import page</a>, and select this domain. Correct
+        the rows that have problems, and import it. The dashboard shows a warning on these links until
+        the domain is set up. With the API, send the domain and the old paths, as shown below.
       </li>
       <li>
-        Replace the domain's DNS record with the CNAME record that the dashboard shows. The old links
-        stop working here.
+        Within 7 days of when you added the domain, replace its DNS record with the CNAME record that the
+        dashboard shows. After 7 days without setup, another account can claim the domain.
       </li>
       <li>
-        Wait until the dashboard shows that the domain is ready, and import the file immediately, with
-        this domain selected. With the API, send the domain and the old paths:
+        Wait until the dashboard shows that the domain is ready, and open a few old links to check them.
       </li>
     </ol>
     <pre>

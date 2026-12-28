@@ -76,9 +76,13 @@ export default class CustomDomain extends BaseModel {
    * The oldest domains stay active after a downgrade, so the place
    * against the plan's limit says whether a domain is active.
    */
-  static joinRanked(query: { joinRaw: (sql: string) => unknown }, hostnameColumn: string) {
+  static joinRanked(
+    query: { joinRaw: (sql: string) => unknown },
+    hostnameColumn: string,
+    accountColumn: string
+  ) {
     query.joinRaw(
-      `left join (select hostname, row_number() over (partition by account_id order by created_at, id) as position from custom_domains) as ranked on ranked.hostname = ${hostnameColumn}`
+      `left join (select hostname, account_id, verified_at, row_number() over (partition by account_id order by created_at, id) as position from custom_domains) as ranked on ranked.hostname = ${hostnameColumn} and ranked.account_id = ${accountColumn}`
     );
   }
 
@@ -95,7 +99,7 @@ export default class CustomDomain extends BaseModel {
       return;
     }
 
-    CustomDomain.joinRanked(query, 'custom_domains.hostname');
+    CustomDomain.joinRanked(query, 'custom_domains.hostname', 'custom_domains.account_id');
     query.select(
       query.client.raw('case when ranked.position <= ? then 1 else 0 end as is_active', [
         domainLimit,

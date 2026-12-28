@@ -64,7 +64,8 @@ export default class Link extends BaseModel {
   declare previewImageUrl: string | null;
 
   /**
-   * A path that the customer chose, unique on the link's custom domain.
+   * A path that the customer chose, unique among the account's links on
+   * the custom domain. Only the links of the domain's account redirect.
    * null = only the generated code. The code always works.
    */
   @column()
@@ -153,21 +154,26 @@ export default class Link extends BaseModel {
    * `links.*` itself.
    *
    * Adds `$extras.domain_is_active`: false when the link's custom domain
-   * is past the plan's domain limit, or no longer exists. `domainLimit`
-   * is the plan's `customDomains`, where null means no limit.
+   * is past the plan's domain limit, or the link's account no longer has
+   * it. `domainLimit` is the plan's `customDomains`, where null means no
+   * limit. Also adds `$extras.domain_is_ready`: false until the domain's
+   * DNS and certificate are ready.
    */
   static withDomainStatus = scope((query, domainLimit: number | null) => {
-    if (domainLimit === null) {
-      query.select(query.client.raw('1 as domain_is_active'));
+    CustomDomain.joinRanked(query, 'links.domain', 'links.owned_by');
 
-      return;
-    }
+    let [isWithinLimit, bindings] =
+      domainLimit === null
+        ? ['ranked.hostname is not null', []]
+        : ['ranked.position <= ?', [domainLimit]];
 
-    CustomDomain.joinRanked(query, 'links.domain');
     query.select(
       query.client.raw(
-        'case when links.domain is null or ranked.position <= ? then 1 else 0 end as domain_is_active',
-        [domainLimit]
+        `case when links.domain is null or ${isWithinLimit} then 1 else 0 end as domain_is_active`,
+        bindings
+      ),
+      query.client.raw(
+        'case when links.domain is null or ranked.verified_at is not null then 1 else 0 end as domain_is_ready'
       )
     );
   });
