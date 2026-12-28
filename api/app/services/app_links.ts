@@ -98,8 +98,9 @@ export function addsTo<T>(current: T[], next: T[]) {
 }
 
 /**
- * The domain whose links can open apps right now: verified, and within
- * the plan's domain limit.
+ * The domain whose links can open apps right now: verified, within the
+ * plan's domain limit, and on a plan that includes app links. The apps
+ * stay saved after a downgrade, so an upgrade turns them back on.
  */
 export async function activeDomain(hostname: string | null) {
   if (!hostname) return null;
@@ -112,7 +113,10 @@ export async function activeDomain(hostname: string | null) {
 
   if (!domain) return null;
 
-  let { customDomains } = await planForAccount(domain.account);
+  let { appLinks, customDomains } = await planForAccount(domain.account);
+
+  if (!appLinks) return null;
+
   let withStatus = await CustomDomain.query()
     .withScopes((scopes) => scopes.withStatus(customDomains))
     .where('custom_domains.id', domain.id)

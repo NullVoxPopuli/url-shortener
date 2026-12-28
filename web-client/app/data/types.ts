@@ -44,6 +44,7 @@ export interface Overage {
     | 'deviceLinks'
     | 'previewLinks'
     | 'customDomains'
+    | 'appDomains'
     | 'apiKeys'
     | 'teammates';
   used: number;
