@@ -17,6 +17,8 @@ export async function listLinks(context: HttpContext) {
       scopes.notExpired();
     })
     .orderBy('links.created_at', 'desc')
+    // An import creates many links at the same moment.
+    .orderBy('links.id')
     .paginate(...context.jsonApi.page);
 
   return context.jsonApi.render(links);

@@ -12,6 +12,7 @@ import { messageFor, messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
 import { pageOf } from '#app/data/pagination';
 import { createLink, deleteLink, updateLink } from '#app/data/requests';
+import { shortAccountId } from '#utils/account';
 
 import { DeviceDestinationFields } from '../device-destination-fields.gts';
 import { LinksTable } from '../links-table.gts';
@@ -272,6 +273,9 @@ export default class LinkManager extends Component<Signature> {
                         remaining this month</p>
                     {{/if}}
                   {{/if}}
+
+                  <p>Do you have many links?
+                    <a href="/{{shortAccountId @accountId}}/import-links">Import a CSV file</a>.</p>
 
                   {{#if this.error}}
                     <p class="warning">{{this.error}}</p>

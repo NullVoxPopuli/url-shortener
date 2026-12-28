@@ -32,6 +32,17 @@ export async function createLink(context: HttpContext) {
   });
 }
 
+/**
+ * The checks on a new link that need no database.
+ */
+export function parseNewLink(values: { original: string; path?: unknown }) {
+  if (!values.original) {
+    throw unprocessable('Missing URL');
+  }
+
+  return { url: parseDestination(values.original), path: parsePath(values.path) };
+}
+
 export async function createLinkFromValues(
   context: HttpContext,
   values: {
@@ -44,18 +55,11 @@ export async function createLinkFromValues(
   }
 ) {
   let { response } = context;
-  let originalUrl = values.original;
-
-  if (!originalUrl) {
-    throw unprocessable('Missing URL');
-  }
-
-  let parsed = parseDestination(originalUrl);
+  let { url: parsed, path } = parseNewLink(values);
   let iosUrl = parseDeviceDestination(values.iosUrl);
   let androidUrl = parseDeviceDestination(values.androidUrl);
   let hasDeviceDestinations = Boolean(iosUrl || androidUrl);
   let preview = values.preview ?? {};
-  let path = parsePath(values.path);
 
   let authed = await maybeAuthenticateWithScope(context, 'links:write');
 
@@ -120,7 +124,11 @@ export async function createLinkFromValues(
     return renderLink(context, link, { userId: user.id, domainLimit: customDomains });
   }
 
-  throw paymentRequired('Payment required', 'Monthly link limit reached');
+  throw linkLimitReached();
+}
+
+export function linkLimitReached() {
+  return paymentRequired('Payment required', 'Monthly link limit reached');
 }
 
 async function createUnmeteredLink(url: URL): Promise<Link> {

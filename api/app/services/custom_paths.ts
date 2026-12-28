@@ -4,6 +4,7 @@ import db from '@adonisjs/lucid/services/db';
 import CustomLink from '#models/custom_link';
 import Link from '#models/link';
 import type LinkEdit from '#models/link_edit';
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import { conflict, unprocessable } from '#exceptions/api_errors';
 import { decodeUUID, isUUID } from '#utils/uuid';
 
@@ -85,7 +86,34 @@ async function refuseLegacyName(link: Link) {
   if (names.some((name) => name.link_id !== link.id)) throw pathTaken(link);
 }
 
-function pathTaken(link: Link, holder?: Link) {
+/**
+ * The links that hold these paths on the domain, by path.
+ */
+export async function pathHolders(
+  domain: string,
+  paths: string[],
+  client: TransactionClientContract
+) {
+  let holders = new Map<string, Link>();
+
+  if (paths.length === 0) return holders;
+
+  let names = await CustomLink.query({ client })
+    .whereIn('name', paths)
+    .whereHas('link', (query) => query.where('domain', domain))
+    .preload('link', (query) => query.withScopes((scopes) => scopes.withDeleted()));
+  let links = await Link.query({ client })
+    .withScopes((scopes) => scopes.withDeleted())
+    .where('domain', domain)
+    .whereIn('path', paths);
+
+  for (let { name, link } of names) holders.set(name, link);
+  for (let link of links) holders.set(link.path!, link);
+
+  return holders;
+}
+
+export function pathTaken(link: Pick<Link, 'domain' | 'path' | 'owned_by'>, holder?: Link) {
   let url = `${link.domain}/${link.path}`;
 
   if (holder && holder.owned_by !== link.owned_by) {

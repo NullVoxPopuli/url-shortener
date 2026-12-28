@@ -63,6 +63,56 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
         parameters: [accountParam, includeParam('ownedBy,createdBy')],
       },
     },
+    '/v1/links/import': {
+      post: {
+        summary: 'Create many links',
+        description:
+          'Creates up to 500 links in one request, for example from a CSV file. Body: { "domain": "optional-custom-domain", "links": [{ "original": "https://...", "path": "optional-custom-path" }] }, at most 1 MB. `original` and `path` have the same rules as in `POST /v1/links`. One bad row does not stop the others: `meta.results` has one result for each row, in the same order. A row that has the path and the destination of one of your links on that domain is `exists`, so you can safely send rows with a path again. Rows without a path always create new links. Each created link counts against the monthly limit, and rows over the limit get a 402 error. Accepts an API key with the `links:write` scope.',
+        security: [{ apiKey: [] }],
+        parameters: [accountParam],
+        responses: {
+          200: {
+            description: 'OK',
+            content: {
+              [mimeType]: {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    meta: { type: 'object' },
+                  },
+                  example: {
+                    meta: {
+                      results: [
+                        {
+                          status: 'created',
+                          id: 'link-uuid',
+                          shortUrl: 'https://go.example.com/spring',
+                        },
+                        {
+                          status: 'exists',
+                          id: 'link-uuid',
+                          shortUrl: 'https://go.example.com/summer',
+                        },
+                        {
+                          status: 'error',
+                          error: {
+                            status: '422',
+                            title: 'Unprocessable Content',
+                            detail: 'Cannot parse URL, check the URL',
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          401: componentSchemaRef('Unauthenticated'),
+          415: componentSchemaRef('UnsupportedMediaType'),
+        },
+      },
+    },
     '/v1/links/{id}': {
       get: {
         summary: 'Show link',

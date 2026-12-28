@@ -25,6 +25,7 @@ Router.map(function () {
   this.route('dashboard', { path: '/:account_id' }, function () {
     this.route('links');
     this.route('deleted-links');
+    this.route('import-links');
     this.route('users');
     this.route('domains');
     this.route('api-keys');
