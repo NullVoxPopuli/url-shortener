@@ -8,16 +8,17 @@ import { authenticateWithScope } from '#services/api_keys';
 import { parseDestination } from '#services/destination';
 import { parseDeviceDestination } from '#services/device_destinations';
 import { renderLink } from '#services/links';
+import { parsePreview, setsPreview } from '#services/social_preview';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
 
 /**
  * PATCH /v1/links/:id
  *
- * Changes the destinations and / or the expiration of a link. Both are
- * plan features: every change counts against the plan's monthly edit
- * quota, and setting an expiration or a device destination needs a plan
- * that includes it.
+ * Changes the destinations, the expiration, and / or the social preview
+ * of a link. All are plan features: every change counts against the
+ * plan's monthly edit quota, and setting an expiration, a device
+ * destination, or a preview needs a plan that includes it.
  */
 export async function updateLink(context: HttpContext) {
   let { request } = context;
@@ -51,7 +52,9 @@ export async function updateLink(context: HttpContext) {
   let input = await context.jsonApi.deserialize(Link, { expectedId: id });
   let changes = parseChanges(input.attributes);
 
-  if (Object.values(changes).every((change) => !change)) {
+  let preview = parsePreview(input.attributes);
+
+  if (Object.values(changes).every((change) => !change) && Object.keys(preview).length === 0) {
     // Nothing to change: no edit is spent.
     return render();
   }
@@ -80,6 +83,10 @@ export async function updateLink(context: HttpContext) {
     throw paymentRequired('Payment required', 'Device destinations are not included in your plan');
   }
 
+  if (setsPreview(preview, link) && !quota.plan.socialPreviews) {
+    throw paymentRequired('Payment required', 'Social previews are not included in your plan');
+  }
+
   let edit = new LinkEdit();
   edit.link_id = link.id;
   edit.account_id = account.id;
@@ -88,6 +95,9 @@ export async function updateLink(context: HttpContext) {
   edit.previousIosUrl = link.iosUrl;
   edit.previousAndroidUrl = link.androidUrl;
   edit.previousExpiresAt = link.expiresAt ?? null;
+  edit.previousPreviewTitle = link.previewTitle;
+  edit.previousPreviewDescription = link.previewDescription;
+  edit.previousPreviewImageUrl = link.previewImageUrl;
 
   if (changes.original) {
     link.original = changes.original.value;
@@ -104,6 +114,8 @@ export async function updateLink(context: HttpContext) {
   if (changes.expiresAt) {
     link.expiresAt = changes.expiresAt.value as DateTime;
   }
+
+  link.merge(preview);
 
   if (!link.$isDirty) {
     // Same values as before: no edit is spent.

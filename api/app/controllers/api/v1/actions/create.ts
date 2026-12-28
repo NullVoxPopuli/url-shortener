@@ -9,6 +9,8 @@ import type User from '#models/user';
 import { notAuthenticated, paymentRequired, unprocessable } from '#exceptions/api_errors';
 import { quotaForAccount } from '#services/link_quota';
 import { maybeAuthenticateWithScope } from '#services/api_keys';
+import { hasPreview, parsePreview, setsPreview } from '#services/social_preview';
+import type { PreviewValues } from '#services/social_preview';
 import CustomDomain from '#models/custom_domain';
 
 /**
@@ -24,12 +26,19 @@ export async function createLink(context: HttpContext) {
     domain: input.attributes.domain ? String(input.attributes.domain) : null,
     iosUrl: input.attributes.iosUrl,
     androidUrl: input.attributes.androidUrl,
+    preview: parsePreview(input.attributes),
   });
 }
 
 export async function createLinkFromValues(
   context: HttpContext,
-  values: { original: string; domain?: string | null; iosUrl?: unknown; androidUrl?: unknown }
+  values: {
+    original: string;
+    domain?: string | null;
+    iosUrl?: unknown;
+    androidUrl?: unknown;
+    preview?: PreviewValues;
+  }
 ) {
   let { response } = context;
   let originalUrl = values.original;
@@ -42,6 +51,7 @@ export async function createLinkFromValues(
   let iosUrl = parseDeviceDestination(values.iosUrl);
   let androidUrl = parseDeviceDestination(values.androidUrl);
   let hasDeviceDestinations = Boolean(iosUrl || androidUrl);
+  let preview = values.preview ?? {};
 
   let authed = await maybeAuthenticateWithScope(context, 'links:write');
 
@@ -51,7 +61,7 @@ export async function createLinkFromValues(
      * we don't want to hijack paid accounts
      * from creating glimdown short-urls.
      */
-    if (isFreeDestination(parsed)) {
+    if (isFreeDestination(parsed) && !hasPreview(preview)) {
       if (hasDeviceDestinations) {
         throw notAuthenticated(
           'Device destinations need an account with a plan that includes them.'
@@ -73,13 +83,17 @@ export async function createLinkFromValues(
   if (canCreate) {
     let requestedDomain = values.domain ? String(values.domain).trim().toLowerCase() : null;
 
-    let { customDomains, deviceDestinations } = await planForAccount(account);
+    let { customDomains, deviceDestinations, socialPreviews } = await planForAccount(account);
 
     if (hasDeviceDestinations && !deviceDestinations) {
       throw paymentRequired(
         'Payment required',
         'Device destinations are not included in your plan'
       );
+    }
+
+    if (setsPreview(preview) && !socialPreviews) {
+      throw paymentRequired('Payment required', 'Social previews are not included in your plan');
     }
 
     if (requestedDomain) {
@@ -109,6 +123,7 @@ export async function createLinkFromValues(
       domain: requestedDomain,
       iosUrl,
       androidUrl,
+      preview,
     });
 
     response.status(201);
@@ -132,13 +147,14 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'>
+  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'> & { preview: PreviewValues }
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
   link.domain = options.domain;
   link.iosUrl = options.iosUrl;
   link.androidUrl = options.androidUrl;
+  link.merge(options.preview);
   link.owned_by = accountId;
   link.created_by = user.id;
   await link.save();

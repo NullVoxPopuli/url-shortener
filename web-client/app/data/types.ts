@@ -22,6 +22,7 @@ export interface Plan {
   linkEditsPerMonth: number | null;
   linkExpiration: boolean;
   deviceDestinations: boolean;
+  socialPreviews: boolean;
 }
 
 /**
@@ -39,6 +40,7 @@ export interface Overage {
     | 'linkEdits'
     | 'expiringLinks'
     | 'deviceLinks'
+    | 'previewLinks'
     | 'customDomains'
     | 'apiKeys'
     | 'teammates';
@@ -113,6 +115,9 @@ export interface Link {
   createdAt: string;
   updatedAt: string;
   expiresAt: string | null;
+  previewTitle: string | null;
+  previewDescription: string | null;
+  previewImageUrl: string | null;
   deletedAt: string | null;
   /**
    * False when the link's custom domain is over the plan's limit.

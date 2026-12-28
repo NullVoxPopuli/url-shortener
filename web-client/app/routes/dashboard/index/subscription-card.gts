@@ -21,6 +21,7 @@ const OVERAGE_LABELS: Record<Overage['resource'], string> = {
   linkEdits: 'link edits this month',
   expiringLinks: 'links with an expiration this month',
   deviceLinks: 'links with device destinations this month',
+  previewLinks: 'links with a social preview this month',
   customDomains: 'custom domains',
   apiKeys: 'API keys',
   teammates: 'teammates',

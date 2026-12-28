@@ -13,6 +13,7 @@ export function makeBilling(overrides?: {
   linkEditsPerMonth?: number | null;
   linkExpiration?: boolean;
   deviceDestinations?: boolean;
+  socialPreviews?: boolean;
   editsUsed?: number;
   editsRemaining?: number | null;
   pendingDowngrade?: BillingStatus['pendingDowngrade'];
@@ -30,6 +31,7 @@ export function makeBilling(overrides?: {
     linkEditsPerMonth = 0,
     linkExpiration = false,
     deviceDestinations = false,
+    socialPreviews = false,
     editsUsed = 0,
     editsRemaining = linkEditsPerMonth === null ? null : linkEditsPerMonth - editsUsed,
     pendingDowngrade = null,
@@ -62,6 +64,7 @@ export function makeBilling(overrides?: {
       linkEditsPerMonth,
       linkExpiration,
       deviceDestinations,
+      socialPreviews,
     },
     usage: {
       used,
@@ -112,6 +115,9 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
     createdAt: '2026-08-09T12:00:00.000Z',
     updatedAt: '2026-08-09T12:00:00.000Z',
     expiresAt: null,
+    previewTitle: null,
+    previewDescription: null,
+    previewImageUrl: null,
     deletedAt: null,
     isActive: true,
     canChange: true,
@@ -134,6 +140,7 @@ export function makePlan(overrides?: Partial<PlanResource>): PlanResource {
     linkEditsPerMonth: 50,
     linkExpiration: true,
     deviceDestinations: true,
+    socialPreviews: true,
     ...overrides,
   } as unknown as PlanResource;
 }

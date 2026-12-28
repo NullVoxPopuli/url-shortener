@@ -31,6 +31,7 @@ export const SCHEMAS = [
       { kind: 'field', name: 'linkEditsPerMonth' },
       { kind: 'field', name: 'linkExpiration' },
       { kind: 'field', name: 'deviceDestinations' },
+      { kind: 'field', name: 'socialPreviews' },
     ],
   }),
   withDefaults({
@@ -45,6 +46,9 @@ export const SCHEMAS = [
       { kind: 'field', name: 'createdAt' },
       { kind: 'field', name: 'updatedAt' },
       { kind: 'field', name: 'expiresAt' },
+      { kind: 'field', name: 'previewTitle' },
+      { kind: 'field', name: 'previewDescription' },
+      { kind: 'field', name: 'previewImageUrl' },
       { kind: 'field', name: 'deletedAt' },
       { kind: 'field', name: 'isActive' },
       { kind: 'field', name: 'canChange' },

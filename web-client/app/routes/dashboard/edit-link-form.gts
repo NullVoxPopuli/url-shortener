@@ -9,6 +9,7 @@ import { getPromiseState } from 'reactiveweb/get-promise-state';
 import { text } from '#app/data/form';
 
 import { DeviceDestinationFields } from './device-destination-fields.gts';
+import { previewFrom, SocialPreviewFields } from './social-preview-fields.gts';
 
 import type { Link } from '#app/data/types';
 
@@ -40,6 +41,7 @@ interface Signature {
     link: Link;
     canSetExpiration: boolean;
     canSetDeviceDestinations: boolean;
+    canSetPreview: boolean;
     isSaving: boolean;
     /**
      * Receives the editable copy with the form's values applied. The
@@ -96,6 +98,10 @@ export class EditLinkForm extends Component<Signature> {
       this.editable.androidUrl = text(data.androidUrl) || null;
     }
 
+    if (this.args.canSetPreview) {
+      Object.assign(this.editable, previewFrom(data));
+    }
+
     this.args.onSave(this.editable);
   };
 
@@ -129,6 +135,10 @@ export class EditLinkForm extends Component<Signature> {
                 Clear
               </Button>
           </div>
+        {{/if}}
+
+        {{#if @canSetPreview}}
+          <SocialPreviewFields @link={{this.editable}} />
         {{/if}}
 
         <div class="edit-link-actions">

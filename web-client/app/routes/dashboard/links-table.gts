@@ -23,6 +23,7 @@ export interface LinkEditing {
   remaining: number | null;
   canSetExpiration: boolean;
   canSetDeviceDestinations: boolean;
+  canSetPreview: boolean;
   start: (link: Link) => unknown;
   cancel: () => unknown;
   save: (link: Link, editable: Link) => unknown;
@@ -299,6 +300,7 @@ export class LinksTable extends Component<Signature> {
               @link={{link}}
               @canSetExpiration={{@editing.canSetExpiration}}
               @canSetDeviceDestinations={{@editing.canSetDeviceDestinations}}
+              @canSetPreview={{@editing.canSetPreview}}
               @isSaving={{if @isDeleting true false}}
               @onSave={{fn @editing.save link}}
               @onCancel={{@editing.cancel}}

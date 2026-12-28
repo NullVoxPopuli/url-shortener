@@ -4,8 +4,9 @@ import Link from './link.js';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 
 /**
- * One row per change to a link's destinations or expiration. The rows
- * are the edit history, and the monthly edit quota counts them.
+ * One row per change to a link's destinations, expiration, or social
+ * preview. The rows are the edit history, and the monthly edit quota
+ * counts them.
  */
 export default class LinkEdit extends BaseModel {
   @column({ isPrimary: true })
@@ -34,6 +35,15 @@ export default class LinkEdit extends BaseModel {
 
   @column.dateTime()
   declare previousExpiresAt: DateTime | null;
+
+  @column()
+  declare previousPreviewTitle: string | null;
+
+  @column()
+  declare previousPreviewDescription: string | null;
+
+  @column()
+  declare previousPreviewImageUrl: string | null;
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime;

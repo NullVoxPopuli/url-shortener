@@ -31,6 +31,11 @@
       iOS and Android. It also counts visits, makes QR codes, and supports custom domains.
     </p>
     <p>
+      On the Pro and Vast plans, a link can also have a custom title, description, and image for the
+      preview that apps show when someone shares it. Apps cache previews, so a change can take time
+      to appear.
+    </p>
+    <p>
       nvp.gg does not replace these Firebase features:
     </p>
     <ul>
@@ -39,9 +44,6 @@
       </li>
       <li>
         deep links that continue after an app is installed;
-      </li>
-      <li>
-        a custom title, description, or image for social previews;
       </li>
       <li>
         short links with a path that you choose.
@@ -95,6 +97,9 @@
       <li>
         Find the destination of each link in the "Deep link" column. If the row has UTM values, add
         them to the destination. nvp.gg does not add query parameters to a destination.
+        If the row has a social title, description, or image, set them on the new link as
+        <code>previewTitle</code>, <code>previewDescription</code>, and
+        <code>previewImageUrl</code>.
       </li>
       <li>
         Create the new links in the <a href="https://app.{{ DOMAIN }}">dashboard</a>, or with the

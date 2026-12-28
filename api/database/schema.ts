@@ -173,7 +173,7 @@ export class CustomLinkSchema extends BaseModel {
 }
 
 export class LinkEditSchema extends BaseModel {
-  static $columns = ['accountId', 'createdAt', 'editedBy', 'id', 'linkId', 'previousAndroidUrl', 'previousExpiresAt', 'previousIosUrl', 'previousOriginal'] as const
+  static $columns = ['accountId', 'createdAt', 'editedBy', 'id', 'linkId', 'previousAndroidUrl', 'previousExpiresAt', 'previousIosUrl', 'previousOriginal', 'previousPreviewDescription', 'previousPreviewImageUrl', 'previousPreviewTitle'] as const
   $columns = LinkEditSchema.$columns
   @column()
   declare accountId: string
@@ -193,6 +193,12 @@ export class LinkEditSchema extends BaseModel {
   declare previousIosUrl: string | null
   @column()
   declare previousOriginal: string
+  @column()
+  declare previousPreviewDescription: string | null
+  @column()
+  declare previousPreviewImageUrl: string | null
+  @column()
+  declare previousPreviewTitle: string | null
 }
 
 export class LinkVisitSchema extends BaseModel {
@@ -211,7 +217,7 @@ export class LinkVisitSchema extends BaseModel {
 }
 
 export class LinkSchema extends BaseModel {
-  static $columns = ['androidUrl', 'createdAt', 'createdBy', 'deletedAt', 'domain', 'expiresAt', 'id', 'iosUrl', 'original', 'ownedBy', 'updatedAt', 'visits'] as const
+  static $columns = ['androidUrl', 'createdAt', 'createdBy', 'deletedAt', 'domain', 'expiresAt', 'id', 'iosUrl', 'original', 'ownedBy', 'previewDescription', 'previewImageUrl', 'previewTitle', 'updatedAt', 'visits'] as const
   $columns = LinkSchema.$columns
   @column()
   declare androidUrl: string | null
@@ -233,6 +239,12 @@ export class LinkSchema extends BaseModel {
   declare original: string
   @column()
   declare ownedBy: string
+  @column()
+  declare previewDescription: string | null
+  @column()
+  declare previewImageUrl: string | null
+  @column()
+  declare previewTitle: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
   @column()

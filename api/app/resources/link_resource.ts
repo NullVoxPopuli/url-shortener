@@ -1,5 +1,4 @@
 import Link from '#models/link';
-import { DOMAIN } from '#start/env';
 import { filter, JsonApiResource } from '@evoactivity/jsonapi-adonis';
 
 export default class LinkResource extends JsonApiResource<Link> {
@@ -26,9 +25,12 @@ export default class LinkResource extends JsonApiResource<Link> {
         'createdAt',
         'updatedAt',
         'expiresAt',
+        'previewTitle',
+        'previewDescription',
+        'previewImageUrl',
         'deletedAt',
       ]),
-      shortUrl: `https://${this.resource.domain ?? DOMAIN}/${this.resource.encodedId}`,
+      shortUrl: this.resource.shortUrl,
       /** Loaded by the `withDomainStatus` scope, which `linksQuery` applies. */
       isActive: Boolean(this.resource.$extras.domain_is_active),
       /** Loaded by the `withPermissions` scope, which `linksQuery` applies. */

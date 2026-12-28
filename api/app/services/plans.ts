@@ -39,6 +39,7 @@ export const PLANS = [
     linkEditsPerMonth: 0,
     linkExpiration: false,
     deviceDestinations: false,
+    socialPreviews: false,
   },
   {
     key: 'essentials',
@@ -62,6 +63,7 @@ export const PLANS = [
     linkEditsPerMonth: 0,
     linkExpiration: false,
     deviceDestinations: false,
+    socialPreviews: false,
   },
   {
     key: 'pro',
@@ -85,6 +87,7 @@ export const PLANS = [
     linkEditsPerMonth: 50,
     linkExpiration: true,
     deviceDestinations: true,
+    socialPreviews: true,
   },
   {
     key: 'vast',
@@ -108,6 +111,7 @@ export const PLANS = [
     linkEditsPerMonth: 500,
     linkExpiration: true,
     deviceDestinations: true,
+    socialPreviews: true,
   },
 ] as const;
 
@@ -125,6 +129,7 @@ export const NO_SUBSCRIPTION_PLAN = {
   linkEditsPerMonth: 0,
   linkExpiration: false,
   deviceDestinations: false,
+  socialPreviews: false,
 } as const;
 
 /**
@@ -141,6 +146,7 @@ export const INTERNAL_PLAN = {
   linkEditsPerMonth: null,
   linkExpiration: true,
   deviceDestinations: true,
+  socialPreviews: true,
 } as const;
 
 export function isBillingInterval(value: unknown): value is BillingInterval {

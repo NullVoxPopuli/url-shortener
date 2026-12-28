@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>
+      {{ link.previewTitle || link.shortUrl }}
+    </title>
+    @if(link.previewTitle)
+      <meta property="og:title" content="{{ link.previewTitle }}" />
+    @endif
+    @if(link.previewDescription)
+      <meta property="og:description" content="{{ link.previewDescription }}" />
+    @endif
+    @if(link.previewImageUrl)
+      <meta property="og:image" content="{{ link.previewImageUrl }}" />
+    @endif
+    <meta property="og:url" content="{{ link.shortUrl }}" />
+    <meta name="twitter:card" content="{{ link.previewImageUrl ? 'summary_large_image' : 'summary' }}" />
+  </head>
+  <body>
+    <a href="{{ link.original }}">{{ link.original }}</a>
+  </body>
+</html>
