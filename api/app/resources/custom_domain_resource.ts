@@ -8,7 +8,7 @@ export default class CustomDomainResource extends JsonApiResource<CustomDomain> 
 
   attributes() {
     return {
-      ...this.pick(['hostname', 'createdAt']),
+      ...this.pick(['hostname', 'createdAt', 'iosAppIds', 'androidApps']),
       cnameTarget: this.resource.cnameTarget,
       isDnsVerified: Boolean(this.resource.dnsVerifiedAt),
       isVerified: Boolean(this.resource.verifiedAt),

@@ -17,6 +17,7 @@ import type {
   ApiKey,
   BillingStatus,
   CustomDomain,
+  DomainApps,
   Invitation,
   Link,
   Membership,
@@ -341,6 +342,28 @@ export function verifyDomain(domain: CustomDomain, accountId?: string) {
   init.headers.set('Content-Type', 'application/vnd.api+json');
 
   return withReactiveResponse<CustomDomain>(scoped(init, accountId));
+}
+
+/**
+ * Sent as a query, like `verifyDomain`: the response updates the domain.
+ * An `updateRecord` would also reload the list, which closes the form.
+ */
+export function updateDomainApps(domain: CustomDomain, apps: DomainApps, accountId?: string) {
+  const init = postQuery<CustomDomain>(
+    'custom-domain',
+    {},
+    { resourcePath: `domains/${domain.id}`, reload: true }
+  );
+
+  init.url += '?include=account.admin';
+
+  const request: Init = { ...scoped(init, accountId), method: 'PATCH' };
+
+  return withReactiveResponse<CustomDomain>(
+    asRequest(
+      jsonBody(request, { data: { type: 'custom-domain', id: domain.id, attributes: apps } })
+    )
+  );
 }
 
 export function deleteDomain(domain: CustomDomain, accountId?: string) {

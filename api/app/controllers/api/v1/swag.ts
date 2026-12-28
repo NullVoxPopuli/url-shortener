@@ -333,6 +333,43 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       },
     },
     '/v1/domains/{id}': {
+      patch: {
+        summary: "Set a custom domain's apps",
+        description:
+          'Sets the apps that open the links on a custom domain when they are installed (account admins only). `iosAppIds` is a list of iOS app IDs (`TEAMID.bundle.id`). `androidApps` is a list of `{ packageName, fingerprints }`, where `fingerprints` are the SHA-256 fingerprints of the signing certificates. Each list replaces the old one, an empty list clears it, and a list that is left out stays as it is. Up to 10 apps per list, and 10 fingerprints per app. Adding or changing an app needs a plan that includes app links (402 otherwise), and removing one does not. Setup guide: https://docs.nvp.gg/app-links',
+        parameters: [dynamicSegment('id'), accountParam, includeParam('account.admin')],
+        responses: {
+          200: {
+            description: 'OK',
+            content: {
+              [mimeType]: {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    data: { $ref: jsonapiRef('definitions/resource') },
+                  },
+                  example: {
+                    data: {
+                      type: 'custom-domain',
+                      id: '7',
+                      attributes: {
+                        hostname: 'go.example.com',
+                        iosAppIds: ['ABCDE12345.com.example.app'],
+                        androidApps: [
+                          { packageName: 'com.example.app', fingerprints: ['14:6D:E9:...'] },
+                        ],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          401: componentSchemaRef('Unauthenticated'),
+          404: componentSchemaRef('NotFound'),
+          415: componentSchemaRef('UnsupportedMediaType'),
+        },
+      },
       delete: {
         summary: 'Remove a custom domain',
         description: 'Removes a custom domain (account admins only). Links on it stop resolving.',
@@ -420,6 +457,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
                           linkExpiration: true,
                           deviceDestinations: true,
                           socialPreviews: true,
+                          appLinks: true,
                         },
                       },
                     ],

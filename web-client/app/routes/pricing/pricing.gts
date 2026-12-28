@@ -41,6 +41,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Link expiration',
     'Different destinations for iOS and Android',
     'Custom social previews',
+    'Links that open your app, on custom domains',
     '2 teammates',
   ],
   vast: [
@@ -50,6 +51,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     'Link expiration',
     'Different destinations for iOS and Android',
     'Custom social previews',
+    'Links that open your app, on custom domains',
     '10 teammates',
   ],
 };

@@ -47,6 +47,8 @@ test.group('GET /v1/plans', (group) => {
       ),
       [false, false, true, true]
     );
+    assert.isTrue(vast.appLinks);
+    assert.isFalse(data[1].attributes.appLinks);
   });
 
   test('each visitor behind the proxy has their own rate limit', async ({ client }) => {

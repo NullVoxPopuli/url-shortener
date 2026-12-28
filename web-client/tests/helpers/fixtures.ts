@@ -14,6 +14,7 @@ export function makeBilling(overrides?: {
   linkExpiration?: boolean;
   deviceDestinations?: boolean;
   socialPreviews?: boolean;
+  appLinks?: boolean;
   editsUsed?: number;
   editsRemaining?: number | null;
   pendingDowngrade?: BillingStatus['pendingDowngrade'];
@@ -32,6 +33,7 @@ export function makeBilling(overrides?: {
     linkExpiration = false,
     deviceDestinations = false,
     socialPreviews = false,
+    appLinks = false,
     editsUsed = 0,
     editsRemaining = linkEditsPerMonth === null ? null : linkEditsPerMonth - editsUsed,
     pendingDowngrade = null,
@@ -65,6 +67,7 @@ export function makeBilling(overrides?: {
       linkExpiration,
       deviceDestinations,
       socialPreviews,
+      appLinks,
     },
     usage: {
       used,
@@ -100,6 +103,8 @@ export function makeDomain(overrides?: Partial<Record<keyof CustomDomain, unknow
     isDnsVerified: false,
     isVerified: false,
     isActive: true,
+    iosAppIds: [],
+    androidApps: [],
     ...overrides,
   } as unknown as CustomDomain;
 }
@@ -141,6 +146,7 @@ export function makePlan(overrides?: Partial<PlanResource>): PlanResource {
     linkExpiration: true,
     deviceDestinations: true,
     socialPreviews: true,
+    appLinks: true,
     ...overrides,
   } as unknown as PlanResource;
 }

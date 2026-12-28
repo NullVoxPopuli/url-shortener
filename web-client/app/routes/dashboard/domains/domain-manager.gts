@@ -8,15 +8,16 @@ import { Badge, Button, InlineConfirmButton } from 'nvp.ui';
 
 import { messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
-import { createDomain, deleteDomain, verifyDomain } from '#app/data/requests';
+import { createDomain, deleteDomain, updateDomainApps, verifyDomain } from '#app/data/requests';
 
 import { formatDate } from '../format';
+import { AppLinksForm } from './app-links-form.gts';
 import { DomainSetup } from './domain-setup.gts';
 
 import type { Store } from '@warp-drive/core';
 import type { ReactiveDataDocument } from '@warp-drive/core/reactive';
 import type { Future } from '@warp-drive/core/request';
-import type { CustomDomain } from '#app/data/types';
+import type { BillingStatus, CustomDomain, DomainApps } from '#app/data/types';
 
 function hasInactive(domains: CustomDomain[]) {
   return domains.some((domain) => !domain.isActive);
@@ -26,12 +27,17 @@ function unverified(domains: CustomDomain[]) {
   return domains.filter((domain) => !domain.isVerified);
 }
 
+function verified(domains: CustomDomain[]) {
+  return domains.filter((domain) => domain.isVerified);
+}
+
 const AUTO_CHECK_EVERY = 30_000;
 
 interface Signature {
   Args: {
     accountId: string;
     isAdmin: boolean;
+    billing: Future<ReactiveDataDocument<BillingStatus>>;
     domains: Future<ReactiveDataDocument<CustomDomain[]>>;
   };
 }
@@ -97,6 +103,9 @@ export default class DomainManager extends Component<Signature> {
       this.isWorking = false;
     }
   };
+
+  saveApps = (domain: CustomDomain, apps: DomainApps) =>
+    this.store.request(updateDomainApps(domain, apps, this.args.accountId));
 
   remove = async (domain: CustomDomain) => {
     this.isWorking = true;
@@ -191,6 +200,18 @@ export default class DomainManager extends Component<Signature> {
                     @onAutoCheck={{this.autoCheck}}
                   />
                 {{/each}}
+
+                <Request @request={{@billing}} @autorefresh="invalid">
+                  <:content as |billingDoc|>
+                    {{#each (verified doc.data) as |domain|}}
+                      <AppLinksForm
+                        @domain={{domain}}
+                        @billing={{billingDoc.data}}
+                        @onSave={{this.saveApps}}
+                      />
+                    {{/each}}
+                  </:content>
+                </Request>
               {{/if}}
             {{else}}
               <p class="muted">No custom domains yet. Add a hostname to shorten links on your own

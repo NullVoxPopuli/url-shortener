@@ -139,10 +139,12 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class CustomDomainSchema extends BaseModel {
-  static $columns = ['accountId', 'cnameLabel', 'createdAt', 'dnsVerifiedAt', 'hostname', 'id', 'verifiedAt'] as const
+  static $columns = ['accountId', 'androidApps', 'cnameLabel', 'createdAt', 'dnsVerifiedAt', 'hostname', 'id', 'iosAppIds', 'verifiedAt'] as const
   $columns = CustomDomainSchema.$columns
   @column()
   declare accountId: string
+  @column()
+  declare androidApps: string | null
   @column()
   declare cnameLabel: string | null
   @column.dateTime({ autoCreate: true })
@@ -153,6 +155,8 @@ export class CustomDomainSchema extends BaseModel {
   declare hostname: string
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare iosAppIds: string | null
   @column.dateTime()
   declare verifiedAt: DateTime | null
 }

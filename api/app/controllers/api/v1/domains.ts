@@ -1,6 +1,12 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { authenticatedAction } from '../base.js';
-import { createDomain, deleteDomain, listDomains, verifyDomain } from './actions/domains.js';
+import {
+  createDomain,
+  deleteDomain,
+  listDomains,
+  updateDomain,
+  verifyDomain,
+} from './actions/domains.js';
 
 export default class DomainsController {
   /**
@@ -28,6 +34,15 @@ export default class DomainsController {
    */
   async verify(context: HttpContext) {
     return authenticatedAction(context, verifyDomain);
+  }
+
+  /**
+   * @update
+   * @summary change a custom domain's apps
+   * @description Sets the apps that open the domain's links (account admins only; gated by the plan).
+   */
+  async update(context: HttpContext) {
+    return authenticatedAction(context, updateDomain);
   }
 
   /**

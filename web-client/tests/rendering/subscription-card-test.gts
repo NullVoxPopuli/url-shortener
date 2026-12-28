@@ -104,6 +104,7 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
           linkExpiration: false,
           deviceDestinations: false,
           socialPreviews: false,
+          appLinks: false,
         },
         at: 1788264000,
         overages: [],
@@ -131,6 +132,7 @@ module('Rendering | dashboard | SubscriptionCard', function (hooks) {
           linkExpiration: false,
           deviceDestinations: false,
           socialPreviews: false,
+          appLinks: false,
         },
         at: 1788264000,
         overages: [
