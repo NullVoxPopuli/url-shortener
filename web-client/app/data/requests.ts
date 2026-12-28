@@ -143,7 +143,7 @@ export function getLinks(accountId?: string, page?: { number?: number; size?: nu
 
 export function createLink(
   store: Store,
-  values: { original: string; domain?: string | null } & Partial<
+  values: { original: string; domain?: string | null; path?: string | null } & Partial<
     Pick<Link, 'iosUrl' | 'androidUrl' | 'previewTitle' | 'previewDescription' | 'previewImageUrl'>
   >,
   accountId?: string
@@ -153,6 +153,7 @@ export function createLink(
     domain: values.domain ?? null,
     iosUrl: values.iosUrl ?? null,
     androidUrl: values.androidUrl ?? null,
+    path: values.path ?? null,
   });
   const init = scoped(createRecord(link), accountId);
 

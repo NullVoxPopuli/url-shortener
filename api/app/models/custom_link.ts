@@ -3,6 +3,10 @@ import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 import Link from './link.js';
 
+/**
+ * Names from before links had a `path`. They still resolve, but nothing
+ * creates new ones.
+ */
 export default class CustomLink extends BaseModel {
   @column({ isPrimary: true })
   declare id: number;

@@ -107,6 +107,8 @@ export interface Link {
   id: string;
   shortUrl: string;
   domain: string | null;
+  /** The custom path on the domain. null = only the generated code. */
+  path: string | null;
   original: string;
   /**
    * Where iOS and Android visitors go instead. null = `original`

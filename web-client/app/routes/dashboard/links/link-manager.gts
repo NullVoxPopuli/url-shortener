@@ -8,13 +8,14 @@ import { dataFromEvent } from 'ember-primitives/components/form';
 import { Button } from 'nvp.ui';
 import { Pagination } from 'nvp.ui/pagination';
 
-import { messageFrom } from '#app/data/errors';
+import { messageFor, messageFrom } from '#app/data/errors';
 import { text } from '#app/data/form';
 import { pageOf } from '#app/data/pagination';
 import { createLink, deleteLink, updateLink } from '#app/data/requests';
 
 import { DeviceDestinationFields } from '../device-destination-fields.gts';
 import { LinksTable } from '../links-table.gts';
+import { PathField } from '../path-field.gts';
 import { isWatermarked } from '../qr-code.gts';
 import { previewFrom, SocialPreviewFields } from '../social-preview-fields.gts';
 import { UpgradeLink } from '../upgrade-link.gts';
@@ -56,6 +57,15 @@ export default class LinkManager extends Component<Signature> {
   @tracked isWorking = false;
   @tracked error: string | null = null;
   @tracked editingId: string | null = null;
+  /** The custom domain chosen for the new link. Paths need one. */
+  @tracked domain = '';
+  @tracked createPathError: string | null = null;
+  @tracked editPathError: string | null = null;
+
+  chooseDomain = (event: Event) => {
+    this.domain = (event.currentTarget as HTMLSelectElement).value;
+    this.createPathError = null;
+  };
 
   /** Replaced after each create, so the preview fields start over. */
   @tracked newLinks = [{}];
@@ -69,8 +79,10 @@ export default class LinkManager extends Component<Signature> {
     canSetExpiration: billing.plan.linkExpiration,
     canSetDeviceDestinations: billing.plan.deviceDestinations,
     canSetPreview: billing.plan.socialPreviews,
+    pathError: this.editPathError,
     start: (link: Link) => {
       this.error = null;
+      this.editPathError = null;
       this.editingId = link.id;
     },
     cancel: () => {
@@ -90,12 +102,14 @@ export default class LinkManager extends Component<Signature> {
 
     this.isWorking = true;
     this.error = null;
+    this.editPathError = null;
 
     try {
       await this.store.request(updateLink(this.store, editable, this.args.accountId));
       this.editingId = null;
     } catch (error) {
-      this.error = messageFrom(error);
+      this.editPathError = messageFor(error, 'path');
+      if (!this.editPathError) this.error = messageFrom(error);
     } finally {
       this.isWorking = false;
     }
@@ -114,23 +128,27 @@ export default class LinkManager extends Component<Signature> {
     const domain = text(data.domain) || null;
     const iosUrl = text(data.iosUrl) || null;
     const androidUrl = text(data.androidUrl) || null;
+    const path = text(data.path) || null;
 
     if (!url) return;
 
     this.isWorking = true;
     this.error = null;
+    this.createPathError = null;
 
     try {
       // A plan without previews has no preview fields in the form.
       const preview = 'previewTitle' in data ? previewFrom(data) : {};
 
       await this.store.request(
-        createLink(this.store, { original: url, domain, iosUrl, androidUrl, ...preview }, this.args.accountId)
+        createLink(this.store, { original: url, domain, path, iosUrl, androidUrl, ...preview }, this.args.accountId)
       );
       form.reset();
       this.newLinks = [{}];
+      this.domain = '';
     } catch (error) {
-      this.error = messageFrom(error);
+      this.createPathError = messageFor(error, 'path');
+      if (!this.createPathError) this.error = messageFrom(error);
     } finally {
       this.isWorking = false;
     }
@@ -204,7 +222,7 @@ export default class LinkManager extends Component<Signature> {
                           {{#if domainsDoc.data.length}}
                             <label>
                               <span class="visually-hidden">Domain</span>
-                              <select name="domain">
+                              <select name="domain" {{on "change" this.chooseDomain}}>
                                 <option value="">Default domain</option>
                                 {{#each domainsDoc.data as |domain|}}
                                   {{#if (not domain.isActive)}}
@@ -226,10 +244,20 @@ export default class LinkManager extends Component<Signature> {
                           {{/if}}
                         </:content>
                       </Request>
+                      {{#if this.domain}}
+                        <div class="create-path">
+                          <PathField @domain={{this.domain}} @error={{this.createPathError}} />
+                        </div>
+                      {{/if}}
                       {{#if billingDoc.data.plan.deviceDestinations}}
                         <div class="create-form-devices">
                           <DeviceDestinationFields />
                         </div>
+                      {{/if}}
+                      {{#if billingDoc.data.plan.socialPreviews}}
+                        {{#each this.newLinks key="@identity"}}
+                          <SocialPreviewFields />
+                        {{/each}}
                       {{/if}}
                       <Button
                         type="submit"
@@ -238,11 +266,6 @@ export default class LinkManager extends Component<Signature> {
                       >
                         Shorten
                       </Button>
-                      {{#if billingDoc.data.plan.socialPreviews}}
-                        {{#each this.newLinks key="@identity"}}
-                          <SocialPreviewFields />
-                        {{/each}}
-                      {{/if}}
                     </form>
                     {{#if billingDoc.data.usage.remaining}}
                       <p class="muted">{{billingDoc.data.usage.remaining}}
@@ -334,6 +357,10 @@ export default class LinkManager extends Component<Signature> {
       }
 
       .create-form-devices {
+        flex-basis: 100%;
+      }
+
+      .create-path {
         flex-basis: 100%;
       }
 

@@ -26,7 +26,7 @@ export async function quotaForAccount(account: Account) {
 }
 
 /**
- * Link edits (destination or expiration changes) this UTC month.
+ * Link edits (destination, expiration, or path changes) this UTC month.
  * `limit` null means unlimited, 0 means the plan has no editing.
  */
 export async function editQuotaForAccount(account: Account) {

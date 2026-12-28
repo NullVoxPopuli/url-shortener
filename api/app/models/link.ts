@@ -63,6 +63,13 @@ export default class Link extends BaseModel {
   @column()
   declare previewImageUrl: string | null;
 
+  /**
+   * A path that the customer chose, unique on the link's custom domain.
+   * null = only the generated code. The code always works.
+   */
+  @column()
+  declare path: string | null;
+
   @column()
   declare visits: number;
 
@@ -134,7 +141,7 @@ export default class Link extends BaseModel {
   }
 
   get shortUrl() {
-    return `https://${this.domain ?? DOMAIN}/${this.encodedId}`;
+    return `https://${this.domain ?? DOMAIN}/${this.path ?? this.encodedId}`;
   }
 
   static visibleTo = scope((query, user: User) => {

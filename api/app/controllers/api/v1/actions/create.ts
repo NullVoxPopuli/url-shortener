@@ -11,7 +11,8 @@ import { quotaForAccount } from '#services/link_quota';
 import { maybeAuthenticateWithScope } from '#services/api_keys';
 import { hasPreview, parsePreview, setsPreview } from '#services/social_preview';
 import type { PreviewValues } from '#services/social_preview';
-import CustomDomain from '#models/custom_domain';
+import { assertUsableDomain } from '#services/custom_domains';
+import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
 
 /**
  * The { json:api } entry point: unpacks the resource document, then
@@ -27,6 +28,7 @@ export async function createLink(context: HttpContext) {
     iosUrl: input.attributes.iosUrl,
     androidUrl: input.attributes.androidUrl,
     preview: parsePreview(input.attributes),
+    path: input.attributes.path,
   });
 }
 
@@ -35,6 +37,7 @@ export async function createLinkFromValues(
   values: {
     original: string;
     domain?: string | null;
+    path?: unknown;
     iosUrl?: unknown;
     androidUrl?: unknown;
     preview?: PreviewValues;
@@ -52,6 +55,7 @@ export async function createLinkFromValues(
   let androidUrl = parseDeviceDestination(values.androidUrl);
   let hasDeviceDestinations = Boolean(iosUrl || androidUrl);
   let preview = values.preview ?? {};
+  let path = parsePath(values.path);
 
   let authed = await maybeAuthenticateWithScope(context, 'links:write');
 
@@ -62,6 +66,8 @@ export async function createLinkFromValues(
      * from creating glimdown short-urls.
      */
     if (isFreeDestination(parsed) && !hasPreview(preview)) {
+      if (path) throw pathNeedsDomain();
+
       if (hasDeviceDestinations) {
         throw notAuthenticated(
           'Device destinations need an account with a plan that includes them.'
@@ -97,30 +103,14 @@ export async function createLinkFromValues(
     }
 
     if (requestedDomain) {
-      let owned = await CustomDomain.query()
-        .withScopes((scopes) => scopes.withStatus(customDomains))
-        .where('custom_domains.account_id', account.id)
-        .where('custom_domains.hostname', requestedDomain)
-        .first();
-
-      if (!owned) {
-        throw unprocessable(`${requestedDomain} is not one of your account's custom domains`);
-      }
-
-      if (!owned.$extras.is_active) {
-        throw paymentRequired(
-          'Payment required',
-          `${requestedDomain} is over your plan's custom domain limit`
-        );
-      }
-
-      if (!owned.verifiedAt) {
-        throw unprocessable(`${requestedDomain} is not set up yet. Check its setup under Domains.`);
-      }
+      await assertUsableDomain(account.id, requestedDomain, customDomains);
+    } else if (path) {
+      throw pathNeedsDomain();
     }
 
     let link = await createMeteredLink(user, account.id, parsed, {
       domain: requestedDomain,
+      path,
       iosUrl,
       androidUrl,
       preview,
@@ -147,17 +137,18 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'> & { preview: PreviewValues }
+  options: Pick<Link, 'domain' | 'path' | 'iosUrl' | 'androidUrl'> & { preview: PreviewValues }
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
   link.domain = options.domain;
+  link.path = options.path;
   link.iosUrl = options.iosUrl;
   link.androidUrl = options.androidUrl;
   link.merge(options.preview);
   link.owned_by = accountId;
   link.created_by = user.id;
-  await link.save();
+  await saveLink(link);
 
   return link;
 }

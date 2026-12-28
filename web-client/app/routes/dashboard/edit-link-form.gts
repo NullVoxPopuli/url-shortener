@@ -9,6 +9,7 @@ import { getPromiseState } from 'reactiveweb/get-promise-state';
 import { text } from '#app/data/form';
 
 import { DeviceDestinationFields } from './device-destination-fields.gts';
+import { PathField } from './path-field.gts';
 import { previewFrom, SocialPreviewFields } from './social-preview-fields.gts';
 
 import type { Link } from '#app/data/types';
@@ -43,6 +44,8 @@ interface Signature {
     canSetDeviceDestinations: boolean;
     canSetPreview: boolean;
     isSaving: boolean;
+    /** Why the api refused the custom path. */
+    pathError?: string | null;
     /**
      * Receives the editable copy with the form's values applied. The
      * cache knows which fields changed.
@@ -102,6 +105,10 @@ export class EditLinkForm extends Component<Signature> {
       Object.assign(this.editable, previewFrom(data));
     }
 
+    if (this.editable.domain) {
+      this.editable.path = text(data.path) || null;
+    }
+
     this.args.onSave(this.editable);
   };
 
@@ -112,6 +119,14 @@ export class EditLinkForm extends Component<Signature> {
           <span>Destination</span>
           <input name="original" type="url" required value={{this.editable.original}}>
         </label>
+
+        {{#if this.editable.domain}}
+          <PathField
+            @domain={{this.editable.domain}}
+            @value={{@link.path}}
+            @error={{@pathError}}
+          />
+        {{/if}}
 
         {{#if @canSetDeviceDestinations}}
           <DeviceDestinationFields

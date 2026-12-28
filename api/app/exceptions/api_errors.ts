@@ -27,8 +27,23 @@ export function notAuthorized(detail: string) {
   return new JsonApiException({ title: 'Not Authorized', detail }, { status: 403 });
 }
 
-export function unprocessable(detail: string) {
-  return new JsonApiException({ title: 'Unprocessable Content', detail }, { status: 422 });
+/** `attribute` names the input at fault, so a form can show the error there. */
+export function unprocessable(detail: string, attribute?: string) {
+  return new JsonApiException(
+    { title: 'Unprocessable Content', detail, ...sourceOf(attribute) },
+    { status: 422 }
+  );
+}
+
+export function conflict(detail: string, attribute?: string) {
+  return new JsonApiException(
+    { title: 'Conflict', detail, ...sourceOf(attribute) },
+    { status: 409 }
+  );
+}
+
+function sourceOf(attribute?: string) {
+  return attribute ? { source: { pointer: `/data/attributes/${attribute}` } } : {};
 }
 
 export function paymentRequired(title: string, detail: string) {

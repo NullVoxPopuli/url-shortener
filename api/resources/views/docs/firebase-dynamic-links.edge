@@ -36,14 +36,11 @@
       to appear.
     </p>
     <p>
-      nvp.gg does not replace these Firebase features:
+      nvp.gg does not replace this Firebase feature:
     </p>
     <ul>
       <li>
-        deep links that continue after an app is installed;
-      </li>
-      <li>
-        short links with a path that you choose.
+        deep links that continue after an app is installed.
       </li>
     </ul>
     <p>
@@ -74,8 +71,23 @@
       them everywhere you published them.
     </p>
     <p>
-      Links on your own domain can continue to work if your web host redirects each old path to its
-      new short link. Step 5 shows how.
+      Links on your own domain can continue to work, in one of two ways:
+    </p>
+    <ul>
+      <li>
+        <strong>Move the domain to nvp.gg</strong>: you create each link again with the same path, so the
+        short URL stays the same, for example <code>https://go.example.com/spring</code>. The old links do not work for a
+        short time during the move. See <a href="#custom-domain">Keep your domain and paths</a>.
+      </li>
+      <li>
+        <strong>Keep the domain at your web host</strong>: the host redirects each old path to a new
+        short link, with no interruption. See
+        <a href="#redirects">Redirect old paths on Firebase Hosting</a>.
+      </li>
+    </ul>
+    <p>
+      Keep the domain at your web host if it also serves a website, or if your links have more than one
+      part in the path, such as <code>example.com/links/spring</code>. A path on nvp.gg has one part.
     </p>
 
     <h2 id="steps">
@@ -94,10 +106,15 @@
       </li>
       <li>
         Find the destination of each link in the "Deep link" column. If the row has UTM values, add
-        them to the destination. nvp.gg does not add query parameters to a destination.
+        them to the destination. nvp.gg does not add query parameters to a destination, and it ignores
+        query parameters that a visitor adds to a short link.
         If the row has a social title, description, or image, set them on the new link as
         <code>previewTitle</code>, <code>previewDescription</code>, and
         <code>previewImageUrl</code>.
+      </li>
+      <li>
+        If you move your domain to nvp.gg, go to step 7 after you follow
+        <a href="#custom-domain">Keep your domain and paths</a>.
       </li>
       <li>
         Create the new links in the <a href="https://app.{{ DOMAIN }}">dashboard</a>, or with the
@@ -153,12 +170,48 @@
     </pre>
 
     <h2 id="custom-domain">
-      Use your own domain for new links
+      Keep your domain and paths
     </h2>
     <p>
-      Use a different subdomain from your old links, for example <code>go.example.com</code>. If you
-      point the old domain at nvp.gg, its old paths return a "not found" page. Add the subdomain under
-      "Domains" in the dashboard, and follow the DNS steps there.
+      This needs a plan with custom domains. You can create links on a domain only after its DNS record
+      points at nvp.gg and its certificate is ready, so you cannot create them in advance. From the DNS
+      change until you create a link, its old URL does not work. The certificate can take an hour.
+      Prepare everything first, and choose a quiet time:
+    </p>
+    <ol>
+      <li>
+        Make a list of each old path and its destination. For many links, write a script that creates
+        them with the API, and test it on the default domain, without these attributes:
+        <code>domain</code>, <code>path</code>. Test links count against your monthly limit.
+      </li>
+      <li>
+        A day before, lower the TTL of the domain's DNS record, so that the change spreads quickly.
+      </li>
+      <li>
+        Add the domain under "Domains" in the <a href="https://app.{{ DOMAIN }}">dashboard</a>. This
+        does not affect the old links.
+      </li>
+      <li>
+        Replace the domain's DNS record with the CNAME record that the dashboard shows. The old links
+        stop working here.
+      </li>
+      <li>
+        Wait until the dashboard shows that the domain is ready, and create every link immediately. In
+        the dashboard, choose the domain and enter the old path under "Custom path". With the API, add
+        both to the attributes:
+      </li>
+    </ol>
+    <pre>
+      { "original": "https://example.com/spring-sale", "domain": "go.example.com", "path": "spring" }
+    </pre>
+    <p>
+      A path has 1 to 128 letters, digits, and <code>- _ . ~</code>. Capital and small letters are
+      different, the same as in Firebase. A few paths are reserved, such as <code>robots.txt</code>.
+      Each link also has a generated code, which works too.
+    </p>
+    <p>
+      A deleted link keeps its path for 31 days, so check the path before you create the link. Only
+      plans with link edits can change it later.
     </p>
   </main>
 @end

@@ -18,6 +18,7 @@ export default class LinkResource extends JsonApiResource<Link> {
     return {
       ...this.pick([
         'domain',
+        'path',
         'original',
         'iosUrl',
         'androidUrl',

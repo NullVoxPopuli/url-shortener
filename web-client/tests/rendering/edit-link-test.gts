@@ -257,6 +257,67 @@ module('Rendering | dashboard | EditLinkForm social preview', function (hooks) {
   });
 });
 
+module('Rendering | dashboard | EditLinkForm custom path', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('previews, saves, and clears the path', async function (assert) {
+    const link = pushLink(this.owner, { domain: 'go.example.com', path: 'spring' });
+    const onSave = (editable: Link) => assert.step(changedOn(this.owner, editable));
+    const onCancel = () => assert.step('cancel');
+
+    await render(
+      <template>
+        <EditLinkForm
+          @link={{link}}
+          @canSetExpiration={{false}}
+          @canSetDeviceDestinations={{false}}
+          @canSetPreview={{false}}
+          @isSaving={{false}}
+          @pathError="go.example.com/spring is already used"
+          @onSave={{onSave}}
+          @onCancel={{onCancel}}
+        />
+      </template>
+    );
+
+    assert.dom('input[name="path"]').hasValue('spring');
+    assert.dom('.preview').containsText('https://go.example.com/spring');
+    assert.dom('input[name="path"]').hasAria('invalid', 'true');
+    assert.dom('[role="alert"]').hasText('go.example.com/spring is already used');
+
+    await fillIn('input[name="path"]', 'summer');
+    assert.dom('.preview').containsText('https://go.example.com/summer');
+    await click('button[type="submit"]');
+
+    await fillIn('input[name="path"]', '');
+    await click('button[type="submit"]');
+
+    assert.verifySteps(['path="summer"', 'path=null']);
+  });
+
+  test('no path input on the default domain', async function (assert) {
+    const link = pushLink(this.owner);
+    const noop = () => {};
+
+    await render(
+      <template>
+        <EditLinkForm
+          @link={{link}}
+          @canSetExpiration={{false}}
+          @canSetDeviceDestinations={{false}}
+          @canSetPreview={{false}}
+          @isSaving={{false}}
+          @onSave={{noop}}
+          @onCancel={{noop}}
+        />
+      </template>
+    );
+
+    assert.dom('input[name="original"]').exists();
+    assert.dom('input[name="path"]').doesNotExist();
+  });
+});
+
 module('Rendering | dashboard | EditLinkForm record', function (hooks) {
   setupRenderingTest(hooks);
 

@@ -3,6 +3,8 @@ import type { HttpContext } from '@adonisjs/core/http';
 import Link from '#models/link';
 import LinkEdit from '#models/link_edit';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
+import { assertUsableDomain } from '#services/custom_domains';
+import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
 import { parseDestination } from '#services/destination';
@@ -15,10 +17,10 @@ import { isUUID } from '#utils/uuid';
 /**
  * PATCH /v1/links/:id
  *
- * Changes the destinations, the expiration, and / or the social preview
- * of a link. All are plan features: every change counts against the
- * plan's monthly edit quota, and setting an expiration, a device
- * destination, or a preview needs a plan that includes it.
+ * Changes the destinations, the expiration, the social preview, and / or
+ * the custom path of a link. Every change counts against the plan's
+ * monthly edit quota, and setting an expiration, a device destination, or
+ * a preview needs a plan that includes it.
  */
 export async function updateLink(context: HttpContext) {
   let { request } = context;
@@ -87,6 +89,13 @@ export async function updateLink(context: HttpContext) {
     throw paymentRequired('Payment required', 'Social previews are not included in your plan');
   }
 
+  if (changes.path?.value && changes.path.value !== link.path) {
+    if (!link.domain) throw pathNeedsDomain();
+
+    // The domain can belong to another account since the link was made.
+    await assertUsableDomain(account.id, link.domain, customDomains);
+  }
+
   let edit = new LinkEdit();
   edit.link_id = link.id;
   edit.account_id = account.id;
@@ -98,6 +107,7 @@ export async function updateLink(context: HttpContext) {
   edit.previousPreviewTitle = link.previewTitle;
   edit.previousPreviewDescription = link.previewDescription;
   edit.previousPreviewImageUrl = link.previewImageUrl;
+  edit.previousPath = link.path;
 
   if (changes.original) {
     link.original = changes.original.value;
@@ -117,20 +127,23 @@ export async function updateLink(context: HttpContext) {
 
   link.merge(preview);
 
+  if (changes.path) {
+    link.path = changes.path.value;
+  }
+
   if (!link.$isDirty) {
     // Same values as before: no edit is spent.
     return render();
   }
 
-  await link.save();
-  await edit.save();
+  await saveLink(link, edit);
 
   return render();
 }
 
 /**
- * Wrapped in `{ value }` so a requested `expiresAt: null` (clear the
- * expiration) is distinct from "not sent".
+ * Wrapped in `{ value }` so a requested null (clear the expiration or
+ * the path) is distinct from "not sent".
  */
 function parseChanges(attributes: Record<string, unknown>) {
   let original: { value: string } | null = null;
@@ -172,5 +185,7 @@ function parseChanges(attributes: Record<string, unknown>) {
     }
   }
 
-  return { original, iosUrl, androidUrl, expiresAt };
+  let path = 'path' in attributes ? { value: parsePath(attributes.path) } : null;
+
+  return { original, iosUrl, androidUrl, expiresAt, path };
 }

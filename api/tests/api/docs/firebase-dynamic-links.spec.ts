@@ -2,7 +2,7 @@ import { test } from '@japa/runner';
 import { DOMAIN } from '#start/env';
 
 test.group('GET docs Firebase migration guide', () => {
-  test('/firebase-dynamic-links renders the guide', async ({ client }) => {
+  test('/firebase-dynamic-links renders the guide', async ({ assert, client }) => {
     const response = await client
       .get('/firebase-dynamic-links')
       .headers({ Accept: 'text/html', Host: `docs.${DOMAIN}` });
@@ -14,6 +14,8 @@ test.group('GET docs Firebase migration guide', () => {
     response.assertTextIncludes('Different destinations for iOS, Android, and desktop');
     response.assertTextIncludes('Apps cache previews');
     response.assertTextIncludes('<code>previewTitle</code>');
+    response.assertTextIncludes('Keep your domain and paths');
+    assert.notInclude(response.text(), 'a path that you choose');
   });
 
   test('/app-links renders the setup guide', async ({ client }) => {

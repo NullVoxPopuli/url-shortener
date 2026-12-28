@@ -24,6 +24,8 @@ export interface LinkEditing {
   canSetExpiration: boolean;
   canSetDeviceDestinations: boolean;
   canSetPreview: boolean;
+  /** Why the last save refused the custom path. */
+  pathError?: string | null;
   start: (link: Link) => unknown;
   cancel: () => unknown;
   save: (link: Link, editable: Link) => unknown;
@@ -302,6 +304,7 @@ export class LinksTable extends Component<Signature> {
               @canSetDeviceDestinations={{@editing.canSetDeviceDestinations}}
               @canSetPreview={{@editing.canSetPreview}}
               @isSaving={{if @isDeleting true false}}
+              @pathError={{@editing.pathError}}
               @onSave={{fn @editing.save link}}
               @onCancel={{@editing.cancel}}
             />
