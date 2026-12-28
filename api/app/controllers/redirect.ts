@@ -10,6 +10,7 @@ import CustomDomain from '#models/custom_domain';
 import { glimdownOwner } from '#consts';
 import { destinationFor } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
+import { hasPreview, isPreviewCrawler } from '#services/social_preview';
 import { isUUID } from '#utils/uuid';
 
 export default class LinksController {
@@ -72,6 +73,11 @@ export default class LinksController {
      * needed, because nothing stores the response.
      */
     response.header('cache-control', 'no-store');
+
+    if (hasPreview(link) && isPreviewCrawler(request.header('user-agent'))) {
+      return view.render('redirect/preview', { link });
+    }
+
     response
       .redirect()
       .status(302)

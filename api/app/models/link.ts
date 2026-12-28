@@ -16,6 +16,7 @@ import CustomDomain from './custom_domain.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
+import { DOMAIN } from '#start/env';
 
 /**
  * At least 31, so that a link outlives the month it was deleted in:
@@ -48,6 +49,19 @@ export default class Link extends BaseModel {
    */
   @column()
   declare domain: string | null;
+
+  /**
+   * What link-preview crawlers see instead of the destination's own
+   * preview. All null = they get the redirect like everyone else.
+   */
+  @column()
+  declare previewTitle: string | null;
+
+  @column()
+  declare previewDescription: string | null;
+
+  @column()
+  declare previewImageUrl: string | null;
 
   @column()
   declare visits: number;
@@ -117,6 +131,10 @@ export default class Link extends BaseModel {
 
   get encodedId() {
     return compressedUUID.encode(this.id);
+  }
+
+  get shortUrl() {
+    return `https://${this.domain ?? DOMAIN}/${this.encodedId}`;
   }
 
   static visibleTo = scope((query, user: User) => {

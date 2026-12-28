@@ -11,6 +11,7 @@ export type OverageResource =
   | 'linkEdits'
   | 'expiringLinks'
   | 'deviceLinks'
+  | 'previewLinks'
   | 'customDomains'
   | 'apiKeys'
   | 'teammates';
@@ -30,6 +31,7 @@ export interface PlanLimits {
   linkEditsPerMonth: number | null;
   linkExpiration: boolean;
   deviceDestinations: boolean;
+  socialPreviews: boolean;
   customDomains: number | null;
   apiKeys: number | null;
   teammates: number | null;
@@ -66,12 +68,32 @@ async function deviceLinksThisMonth(account: Account) {
   return Number(row?.$extras.total ?? 0);
 }
 
+/**
+ * Links made this UTC month that carry a social preview.
+ */
+async function previewLinksThisMonth(account: Account) {
+  const periodStart = DateTime.utc().startOf('month');
+  const [row] = await Link.query()
+    .where('owned_by', account.id)
+    .where('created_at', '>=', periodStart.toSQL()!)
+    .where((group) => {
+      group
+        .whereNotNull('preview_title')
+        .orWhereNotNull('preview_description')
+        .orWhereNotNull('preview_image_url');
+    })
+    .count('* as total');
+
+  return Number(row?.$extras.total ?? 0);
+}
+
 export async function overagesFor(account: Account, plan: PlanLimits): Promise<Overage[]> {
-  const [links, edits, expiring, device, keys, team, domains] = await Promise.all([
+  const [links, edits, expiring, device, previews, keys, team, domains] = await Promise.all([
     quotaForAccount(account),
     editQuotaForAccount(account),
     expiringLinksThisMonth(account),
     deviceLinksThisMonth(account),
+    previewLinksThisMonth(account),
     apiKeyCapacity(account),
     teamCapacity(account),
     CustomDomain.query().where('account_id', account.id).count('* as total'),
@@ -83,6 +105,7 @@ export async function overagesFor(account: Account, plan: PlanLimits): Promise<O
     { resource: 'linkEdits', used: edits.used, limit: plan.linkEditsPerMonth },
     { resource: 'expiringLinks', used: expiring, limit: plan.linkExpiration ? null : 0 },
     { resource: 'deviceLinks', used: device, limit: plan.deviceDestinations ? null : 0 },
+    { resource: 'previewLinks', used: previews, limit: plan.socialPreviews ? null : 0 },
     { resource: 'customDomains', used: domainCount, limit: plan.customDomains },
     { resource: 'apiKeys', used: keys.used, limit: plan.apiKeys },
     { resource: 'teammates', used: team.teammates, limit: plan.teammates },

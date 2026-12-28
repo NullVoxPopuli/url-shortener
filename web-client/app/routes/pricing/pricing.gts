@@ -40,6 +40,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     '50 link / QR code edits per month',
     'Link expiration',
     'Different destinations for iOS and Android',
+    'Custom social previews',
     '2 teammates',
   ],
   vast: [
@@ -48,6 +49,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     '500 link / QR code edits per month',
     'Link expiration',
     'Different destinations for iOS and Android',
+    'Custom social previews',
     '10 teammates',
   ],
 };

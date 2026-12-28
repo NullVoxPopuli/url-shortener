@@ -16,6 +16,7 @@ import { createLink, deleteLink, updateLink } from '#app/data/requests';
 import { DeviceDestinationFields } from '../device-destination-fields.gts';
 import { LinksTable } from '../links-table.gts';
 import { isWatermarked } from '../qr-code.gts';
+import { previewFrom, SocialPreviewFields } from '../social-preview-fields.gts';
 import { UpgradeLink } from '../upgrade-link.gts';
 
 import type { LinkEditing } from '../links-table.gts';
@@ -56,6 +57,9 @@ export default class LinkManager extends Component<Signature> {
   @tracked error: string | null = null;
   @tracked editingId: string | null = null;
 
+  /** Replaced after each create, so the preview fields start over. */
+  @tracked newLinks = [{}];
+
   /**
    * Reading `editingId` here makes the table re-render on change.
    */
@@ -64,6 +68,7 @@ export default class LinkManager extends Component<Signature> {
     remaining: billing.usage.editsRemaining,
     canSetExpiration: billing.plan.linkExpiration,
     canSetDeviceDestinations: billing.plan.deviceDestinations,
+    canSetPreview: billing.plan.socialPreviews,
     start: (link: Link) => {
       this.error = null;
       this.editingId = link.id;
@@ -116,14 +121,14 @@ export default class LinkManager extends Component<Signature> {
     this.error = null;
 
     try {
+      // A plan without previews has no preview fields in the form.
+      const preview = 'previewTitle' in data ? previewFrom(data) : {};
+
       await this.store.request(
-        createLink(
-          this.store,
-          { original: url, domain, iosUrl, androidUrl },
-          this.args.accountId
-        )
+        createLink(this.store, { original: url, domain, iosUrl, androidUrl, ...preview }, this.args.accountId)
       );
       form.reset();
+      this.newLinks = [{}];
     } catch (error) {
       this.error = messageFrom(error);
     } finally {
@@ -233,6 +238,11 @@ export default class LinkManager extends Component<Signature> {
                       >
                         Shorten
                       </Button>
+                      {{#if billingDoc.data.plan.socialPreviews}}
+                        {{#each this.newLinks key="@identity"}}
+                          <SocialPreviewFields />
+                        {{/each}}
+                      {{/if}}
                     </form>
                     {{#if billingDoc.data.usage.remaining}}
                       <p class="muted">{{billingDoc.data.usage.remaining}}

@@ -32,6 +32,7 @@ function editing(overrides?: Partial<LinkEditing>): LinkEditing {
     remaining: null,
     canSetExpiration: true,
     canSetDeviceDestinations: true,
+    canSetPreview: true,
     start: () => {},
     cancel: () => {},
     save: () => {},
@@ -53,6 +54,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
           @link={{link}}
           @canSetExpiration={{true}}
           @canSetDeviceDestinations={{true}}
+          @canSetPreview={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -80,6 +82,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
           @link={{link}}
           @canSetExpiration={{true}}
           @canSetDeviceDestinations={{true}}
+          @canSetPreview={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -106,6 +109,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
           @link={{link}}
           @canSetExpiration={{true}}
           @canSetDeviceDestinations={{true}}
+          @canSetPreview={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -135,6 +139,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
           @link={{link}}
           @canSetExpiration={{true}}
           @canSetDeviceDestinations={{true}}
+          @canSetPreview={{false}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -164,6 +169,7 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
           @link={{link}}
           @canSetExpiration={{false}}
           @canSetDeviceDestinations={{false}}
+          @canSetPreview={{false}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}
@@ -174,11 +180,80 @@ module('Rendering | dashboard | EditLinkForm', function (hooks) {
     assert.dom('input[name="expiresAt"]').doesNotExist();
     assert.dom('input[name="iosUrl"]').doesNotExist();
     assert.dom('input[name="androidUrl"]').doesNotExist();
+    assert.dom('[name="previewTitle"]').doesNotExist();
 
     // nothing changed: the cache reports no changed fields
     await click('button[type="submit"]');
 
     assert.verifySteps(['save:']);
+  });
+});
+
+module('Rendering | dashboard | EditLinkForm social preview', function (hooks) {
+  setupRenderingTest(hooks);
+
+  test('the fields fill in, preview, and save only what changed', async function (assert) {
+    const link = pushLink(this.owner, { previewTitle: 'Old', previewDescription: 'Half off' });
+    const onSave = (editable: Link) => assert.step(changedOn(this.owner, editable));
+    const onCancel = () => assert.step('cancel');
+
+    await render(
+      <template>
+        <EditLinkForm
+          @link={{link}}
+          @canSetExpiration={{true}}
+          @canSetPreview={{true}}
+          @canSetDeviceDestinations={{false}}
+          @isSaving={{false}}
+          @onSave={{onSave}}
+          @onCancel={{onCancel}}
+        />
+      </template>
+    );
+
+    assert.dom('.social-preview').hasAttribute('open');
+    assert.dom('[name="previewTitle"]').hasValue('Old');
+    assert.dom('[name="previewDescription"]').hasValue('Half off');
+
+    await fillIn('[name="previewTitle"]', 'New');
+    await fillIn('[name="previewDescription"]', '');
+
+    assert.dom('[data-test-preview-card]').hasText('New');
+
+    await click('button[type="submit"]');
+
+    assert.verifySteps(['previewTitle="New"&previewDescription=null']);
+  });
+
+  test('the section starts closed, and opens for an invalid image URL', async function (assert) {
+    const link = pushLink(this.owner);
+    const onSave = () => assert.step('save');
+    const onCancel = () => assert.step('cancel');
+
+    await render(
+      <template>
+        <EditLinkForm
+          @link={{link}}
+          @canSetExpiration={{true}}
+          @canSetPreview={{true}}
+          @canSetDeviceDestinations={{false}}
+          @isSaving={{false}}
+          @onSave={{onSave}}
+          @onCancel={{onCancel}}
+        />
+      </template>
+    );
+
+    assert.dom('.social-preview').doesNotHaveAttribute('open');
+    assert.dom('[data-test-preview-card]').doesNotExist();
+
+    await fillIn('[name="previewImageUrl"]', 'http://example.com/a.png');
+    assert.dom('.card img').doesNotExist();
+
+    await click('button[type="submit"]');
+
+    assert.dom('.social-preview').hasAttribute('open');
+    assert.verifySteps([]);
   });
 });
 
@@ -196,6 +271,7 @@ module('Rendering | dashboard | EditLinkForm record', function (hooks) {
           @link={{link}}
           @canSetExpiration={{true}}
           @canSetDeviceDestinations={{true}}
+          @canSetPreview={{true}}
           @isSaving={{false}}
           @onSave={{onSave}}
           @onCancel={{onCancel}}

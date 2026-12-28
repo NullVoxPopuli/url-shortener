@@ -142,16 +142,13 @@ export function getLinks(accountId?: string, page?: { number?: number; size?: nu
 
 export function createLink(
   store: Store,
-  values: {
-    original: string;
-    domain?: string | null;
-    iosUrl?: string | null;
-    androidUrl?: string | null;
-  },
+  values: { original: string; domain?: string | null } & Partial<
+    Pick<Link, 'iosUrl' | 'androidUrl' | 'previewTitle' | 'previewDescription' | 'previewImageUrl'>
+  >,
   accountId?: string
 ) {
   const link = store.createRecord<Link>('link', {
-    original: values.original,
+    ...values,
     domain: values.domain ?? null,
     iosUrl: values.iosUrl ?? null,
     androidUrl: values.androidUrl ?? null,
