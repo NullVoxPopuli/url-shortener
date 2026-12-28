@@ -39,6 +39,7 @@ test.group('GET /v1/plans', (group) => {
     assert.strictEqual(vast.prices.year.amountInCents, PLANS[3].prices.year.amountInCents);
     assert.strictEqual(vast.monthlyLinkLimit, PLANS[3].monthlyLinkLimit);
     assert.isTrue(vast.linkExpiration);
+    assert.isTrue(vast.deviceDestinations);
   });
 
   test('each visitor behind the proxy has their own rate limit', async ({ client }) => {

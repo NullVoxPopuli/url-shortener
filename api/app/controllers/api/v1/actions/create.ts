@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http';
 import { renderLink } from '#services/links';
 import { isFreeDestination, parseDestination } from '#services/destination';
+import { parseDeviceDestination } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
 import Link from '#models/link';
 import { glimdownOwner } from '#consts';
@@ -21,12 +22,14 @@ export async function createLink(context: HttpContext) {
   return createLinkFromValues(context, {
     original: input.attributes.original ? String(input.attributes.original) : '',
     domain: input.attributes.domain ? String(input.attributes.domain) : null,
+    iosUrl: input.attributes.iosUrl,
+    androidUrl: input.attributes.androidUrl,
   });
 }
 
 export async function createLinkFromValues(
   context: HttpContext,
-  values: { original: string; domain?: string | null }
+  values: { original: string; domain?: string | null; iosUrl?: unknown; androidUrl?: unknown }
 ) {
   let { response } = context;
   let originalUrl = values.original;
@@ -36,6 +39,9 @@ export async function createLinkFromValues(
   }
 
   let parsed = parseDestination(originalUrl);
+  let iosUrl = parseDeviceDestination(values.iosUrl);
+  let androidUrl = parseDeviceDestination(values.androidUrl);
+  let hasDeviceDestinations = Boolean(iosUrl || androidUrl);
 
   let authed = await maybeAuthenticateWithScope(context, 'links:write');
 
@@ -46,6 +52,12 @@ export async function createLinkFromValues(
      * from creating glimdown short-urls.
      */
     if (isFreeDestination(parsed)) {
+      if (hasDeviceDestinations) {
+        throw notAuthenticated(
+          'Device destinations need an account with a plan that includes them.'
+        );
+      }
+
       let link = await createUnmeteredLink(parsed);
 
       response.status(201);
@@ -61,7 +73,14 @@ export async function createLinkFromValues(
   if (canCreate) {
     let requestedDomain = values.domain ? String(values.domain).trim().toLowerCase() : null;
 
-    let { customDomains } = await planForAccount(account);
+    let { customDomains, deviceDestinations } = await planForAccount(account);
+
+    if (hasDeviceDestinations && !deviceDestinations) {
+      throw paymentRequired(
+        'Payment required',
+        'Device destinations are not included in your plan'
+      );
+    }
 
     if (requestedDomain) {
       let owned = await CustomDomain.query()
@@ -86,7 +105,11 @@ export async function createLinkFromValues(
       }
     }
 
-    let link = await createMeteredLink(user, account.id, parsed, requestedDomain);
+    let link = await createMeteredLink(user, account.id, parsed, {
+      domain: requestedDomain,
+      iosUrl,
+      androidUrl,
+    });
 
     response.status(201);
     return renderLink(context, link, { userId: user.id, domainLimit: customDomains });
@@ -109,11 +132,13 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  domain: string | null = null
+  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'>
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
-  link.domain = domain;
+  link.domain = options.domain;
+  link.iosUrl = options.iosUrl;
+  link.androidUrl = options.androidUrl;
   link.owned_by = accountId;
   link.created_by = user.id;
   await link.save();

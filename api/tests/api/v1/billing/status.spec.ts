@@ -120,10 +120,12 @@ test.group('GET /v1/billing/status [downgrade in progress]', (group) => {
       await createLink(user, account, `https://example.com/${i}`);
     }
 
-    // one more, with an expiration: Base has no link expiration
+    // one more, with an expiration and device destinations: Base has neither
     const expiring = await createLink(user, account, {
       original: 'https://example.com/expiring',
       expiresAt: DateTime.utc().plus({ days: 7 }),
+      iosUrl: 'https://example.com/ios',
+      androidUrl: 'https://example.com/android',
     });
 
     // one edit this month: Base has no edits
@@ -145,6 +147,7 @@ test.group('GET /v1/billing/status [downgrade in progress]', (group) => {
       { resource: 'links', used: PLANS[0].monthlyLinkLimit + 1, limit: PLANS[0].monthlyLinkLimit },
       { resource: 'linkEdits', used: 1, limit: 0 },
       { resource: 'expiringLinks', used: 1, limit: 0 },
+      { resource: 'deviceLinks', used: 1, limit: 0 },
     ]);
   });
 });

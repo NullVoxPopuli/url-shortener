@@ -70,7 +70,12 @@ module('Unit | data | requests', function (hooks) {
     assert.strictEqual(body.data.type, 'link');
     assert.notOk('id' in body.data, 'no id');
     assert.notOk('lid' in body.data, 'no lid');
-    assert.deepEqual(body.data.attributes, { original: 'https://example.com/a', domain: null });
+    assert.deepEqual(body.data.attributes, {
+      original: 'https://example.com/a',
+      domain: null,
+      iosUrl: null,
+      androidUrl: null,
+    });
   });
 
   test('deleteLink is a DELETE on the link', function (assert) {

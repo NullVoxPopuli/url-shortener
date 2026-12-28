@@ -39,6 +39,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     '3 custom domains',
     '50 link / QR code edits per month',
     'Link expiration',
+    'Different destinations for iOS and Android',
     '2 teammates',
   ],
   vast: [
@@ -46,6 +47,7 @@ const PLAN_FEATURES: Record<string, string[]> = {
     '10 custom domains',
     '500 link / QR code edits per month',
     'Link expiration',
+    'Different destinations for iOS and Android',
     '10 teammates',
   ],
 };

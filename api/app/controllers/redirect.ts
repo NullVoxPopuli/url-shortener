@@ -8,6 +8,7 @@ import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
 import CustomDomain from '#models/custom_domain';
 import { glimdownOwner } from '#consts';
+import { destinationFor } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
 
@@ -66,9 +67,15 @@ export default class LinksController {
      * Not a permanent redirect: browsers cache a 301 or 308 forever, so
      * a repeat visitor would skip this server. Edits, expiration, and
      * visit counts all need every visit to reach it.
+     *
+     * The destination depends on the user agent, but no Vary header is
+     * needed, because nothing stores the response.
      */
     response.header('cache-control', 'no-store');
-    response.redirect().status(302).toPath(link.original);
+    response
+      .redirect()
+      .status(302)
+      .toPath(destinationFor(link, request.header('user-agent')));
   }
 
   /**

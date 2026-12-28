@@ -142,12 +142,19 @@ export function getLinks(accountId?: string, page?: { number?: number; size?: nu
 
 export function createLink(
   store: Store,
-  values: { original: string; domain?: string | null },
+  values: {
+    original: string;
+    domain?: string | null;
+    iosUrl?: string | null;
+    androidUrl?: string | null;
+  },
   accountId?: string
 ) {
   const link = store.createRecord<Link>('link', {
     original: values.original,
     domain: values.domain ?? null,
+    iosUrl: values.iosUrl ?? null,
+    androidUrl: values.androidUrl ?? null,
   });
   const init = scoped(createRecord(link), accountId);
 

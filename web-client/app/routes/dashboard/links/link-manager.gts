@@ -13,6 +13,7 @@ import { text } from '#app/data/form';
 import { pageOf } from '#app/data/pagination';
 import { createLink, deleteLink, updateLink } from '#app/data/requests';
 
+import { DeviceDestinationFields } from '../device-destination-fields.gts';
 import { LinksTable } from '../links-table.gts';
 import { isWatermarked } from '../qr-code.gts';
 import { UpgradeLink } from '../upgrade-link.gts';
@@ -62,6 +63,7 @@ export default class LinkManager extends Component<Signature> {
     id: this.editingId,
     remaining: billing.usage.editsRemaining,
     canSetExpiration: billing.plan.linkExpiration,
+    canSetDeviceDestinations: billing.plan.deviceDestinations,
     start: (link: Link) => {
       this.error = null;
       this.editingId = link.id;
@@ -105,6 +107,8 @@ export default class LinkManager extends Component<Signature> {
     const data = dataFromEvent(event);
     const url = text(data.url);
     const domain = text(data.domain) || null;
+    const iosUrl = text(data.iosUrl) || null;
+    const androidUrl = text(data.androidUrl) || null;
 
     if (!url) return;
 
@@ -112,7 +116,13 @@ export default class LinkManager extends Component<Signature> {
     this.error = null;
 
     try {
-      await this.store.request(createLink(this.store, { original: url, domain }, this.args.accountId));
+      await this.store.request(
+        createLink(
+          this.store,
+          { original: url, domain, iosUrl, androidUrl },
+          this.args.accountId
+        )
+      );
       form.reset();
     } catch (error) {
       this.error = messageFrom(error);
@@ -211,6 +221,11 @@ export default class LinkManager extends Component<Signature> {
                           {{/if}}
                         </:content>
                       </Request>
+                      {{#if billingDoc.data.plan.deviceDestinations}}
+                        <div class="create-form-devices">
+                          <DeviceDestinationFields />
+                        </div>
+                      {{/if}}
                       <Button
                         type="submit"
                         @variant="primary"
@@ -304,7 +319,12 @@ export default class LinkManager extends Component<Signature> {
 
       .create-form {
         display: flex;
+        flex-wrap: wrap;
         gap: var(--gap-2);
+      }
+
+      .create-form-devices {
+        flex-basis: 100%;
       }
 
       .create-form label:first-child {

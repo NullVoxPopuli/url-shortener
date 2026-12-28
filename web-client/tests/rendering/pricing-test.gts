@@ -26,6 +26,8 @@ module('Rendering | pricing | PlanCards', function (hooks) {
 
     assert.dom('article').exists({ count: 2 });
     assert.dom('[data-plan="pro"] .price').hasText('$15/month');
+    assert.dom('[data-plan="pro"]').containsText('Different destinations for iOS and Android');
+    assert.dom('[data-plan="base"]').doesNotContainText('Different destinations');
     assert.dom('[data-plan="pro"] a[href="/auth/login"]').containsText('Sign in to choose Pro');
     assert.dom('button').doesNotExist();
     assert.verifySteps([]);

@@ -8,6 +8,8 @@ import { getPromiseState } from 'reactiveweb/get-promise-state';
 
 import { text } from '#app/data/form';
 
+import { DeviceDestinationFields } from './device-destination-fields.gts';
+
 import type { Link } from '#app/data/types';
 
 /**
@@ -37,6 +39,7 @@ interface Signature {
      */
     link: Link;
     canSetExpiration: boolean;
+    canSetDeviceDestinations: boolean;
     isSaving: boolean;
     /**
      * Receives the editable copy with the form's values applied. The
@@ -88,6 +91,11 @@ export class EditLinkForm extends Component<Signature> {
       this.editable.expiresAt = toExpiresAt(data.expiresAt);
     }
 
+    if (this.args.canSetDeviceDestinations) {
+      this.editable.iosUrl = text(data.iosUrl) || null;
+      this.editable.androidUrl = text(data.androidUrl) || null;
+    }
+
     this.args.onSave(this.editable);
   };
 
@@ -98,6 +106,13 @@ export class EditLinkForm extends Component<Signature> {
           <span>Destination</span>
           <input name="original" type="url" required value={{this.editable.original}}>
         </label>
+
+        {{#if @canSetDeviceDestinations}}
+          <DeviceDestinationFields
+            @iosUrl={{this.editable.iosUrl}}
+            @androidUrl={{this.editable.androidUrl}}
+          />
+        {{/if}}
 
         {{#if @canSetExpiration}}
           <div class="expires-field">

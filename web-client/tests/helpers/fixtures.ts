@@ -12,6 +12,7 @@ export function makeBilling(overrides?: {
   cancelAtPeriodEnd?: boolean;
   linkEditsPerMonth?: number | null;
   linkExpiration?: boolean;
+  deviceDestinations?: boolean;
   editsUsed?: number;
   editsRemaining?: number | null;
   pendingDowngrade?: BillingStatus['pendingDowngrade'];
@@ -28,6 +29,7 @@ export function makeBilling(overrides?: {
     cancelAtPeriodEnd = false,
     linkEditsPerMonth = 0,
     linkExpiration = false,
+    deviceDestinations = false,
     editsUsed = 0,
     editsRemaining = linkEditsPerMonth === null ? null : linkEditsPerMonth - editsUsed,
     pendingDowngrade = null,
@@ -59,6 +61,7 @@ export function makeBilling(overrides?: {
       monthlyLinkLimit,
       linkEditsPerMonth,
       linkExpiration,
+      deviceDestinations,
     },
     usage: {
       used,
@@ -103,6 +106,8 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
     id: 'link-1',
     shortUrl: 'https://nvp.local/abc123',
     original: 'https://example.com/a/very/long/path',
+    iosUrl: null,
+    androidUrl: null,
     visits: 0,
     createdAt: '2026-08-09T12:00:00.000Z',
     updatedAt: '2026-08-09T12:00:00.000Z',
@@ -128,6 +133,7 @@ export function makePlan(overrides?: Partial<PlanResource>): PlanResource {
     monthlyLinkLimit: 1000,
     linkEditsPerMonth: 50,
     linkExpiration: true,
+    deviceDestinations: true,
     ...overrides,
   } as unknown as PlanResource;
 }

@@ -10,6 +10,7 @@ export type OverageResource =
   | 'links'
   | 'linkEdits'
   | 'expiringLinks'
+  | 'deviceLinks'
   | 'customDomains'
   | 'apiKeys'
   | 'teammates';
@@ -28,6 +29,7 @@ export interface PlanLimits {
   monthlyLinkLimit: number | null;
   linkEditsPerMonth: number | null;
   linkExpiration: boolean;
+  deviceDestinations: boolean;
   customDomains: number | null;
   apiKeys: number | null;
   teammates: number | null;
@@ -48,11 +50,28 @@ async function expiringLinksThisMonth(account: Account) {
   return Number(row?.$extras.total ?? 0);
 }
 
+/**
+ * Links made this UTC month that have a destination for iOS or Android.
+ */
+async function deviceLinksThisMonth(account: Account) {
+  const periodStart = DateTime.utc().startOf('month');
+  const [row] = await Link.query()
+    .where('owned_by', account.id)
+    .where('created_at', '>=', periodStart.toSQL()!)
+    .where((group) => {
+      group.whereNotNull('ios_url').orWhereNotNull('android_url');
+    })
+    .count('* as total');
+
+  return Number(row?.$extras.total ?? 0);
+}
+
 export async function overagesFor(account: Account, plan: PlanLimits): Promise<Overage[]> {
-  const [links, edits, expiring, keys, team, domains] = await Promise.all([
+  const [links, edits, expiring, device, keys, team, domains] = await Promise.all([
     quotaForAccount(account),
     editQuotaForAccount(account),
     expiringLinksThisMonth(account),
+    deviceLinksThisMonth(account),
     apiKeyCapacity(account),
     teamCapacity(account),
     CustomDomain.query().where('account_id', account.id).count('* as total'),
@@ -63,6 +82,7 @@ export async function overagesFor(account: Account, plan: PlanLimits): Promise<O
     { resource: 'links', used: links.used, limit: plan.monthlyLinkLimit },
     { resource: 'linkEdits', used: edits.used, limit: plan.linkEditsPerMonth },
     { resource: 'expiringLinks', used: expiring, limit: plan.linkExpiration ? null : 0 },
+    { resource: 'deviceLinks', used: device, limit: plan.deviceDestinations ? null : 0 },
     { resource: 'customDomains', used: domainCount, limit: plan.customDomains },
     { resource: 'apiKeys', used: keys.used, limit: plan.apiKeys },
     { resource: 'teammates', used: team.teammates, limit: plan.teammates },
