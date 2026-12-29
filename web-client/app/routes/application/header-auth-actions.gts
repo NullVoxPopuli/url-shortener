@@ -20,7 +20,7 @@ export default class HeaderAuthActions extends Component {
       <form class="logout-form" method="post" action={{logoutUrl}}>
         <button type="submit">Logout</button>
       </form>
-      <span>{{this.currentUser.user.name}}</span>
+      <span class="user-name">{{this.currentUser.user.name}}</span>
     {{else}}
       <a href={{this.keepReturnTo "/auth/login"}}>Login</a>
       <a href={{this.keepReturnTo "/auth/signup"}}>Signup</a>

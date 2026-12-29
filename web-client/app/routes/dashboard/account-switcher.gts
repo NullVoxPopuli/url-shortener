@@ -69,6 +69,13 @@ export class AccountSwitcher extends Component<Signature> {
         font-size: 0.85rem;
         opacity: 0.7;
       }
+
+      /* The button names the account. The label still names the button for screen readers. */
+      @media (max-width: 600px) {
+        .account-switcher .label {
+          display: none;
+        }
+      }
     </style>
   </template>
 }

@@ -110,6 +110,7 @@ export class DomainSetup extends Component<Signature> {
       }
 
       .steps {
+        overflow-x: auto;
         margin-bottom: var(--gap-3);
       }
 

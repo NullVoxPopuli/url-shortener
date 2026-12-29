@@ -155,6 +155,7 @@ export class DeletedLinks extends Component<Signature> {
     <style scoped>
       .page-shell {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-4);
       }
 
