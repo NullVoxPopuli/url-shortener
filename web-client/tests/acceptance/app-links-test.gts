@@ -203,4 +203,17 @@ module('Acceptance | app links', function (hooks) {
     assert.dom('.domain-setup').exists();
     assert.dom(FORM).doesNotExist();
   });
+
+  test('an api that does not send the apps yet leaves the page working', async function (assert) {
+    setupPage({
+      domain: makeDomain({ isVerified: true, iosAppIds: undefined, androidApps: undefined }),
+      appLinks: true,
+    });
+
+    await visit('/aaaaaaaa/domains');
+
+    assert.dom('.domain-table').includesText('links.example.com');
+    assert.dom(FORM).doesNotExist();
+    assert.dom('.add-form').exists();
+  });
 });
