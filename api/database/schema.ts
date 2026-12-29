@@ -162,18 +162,22 @@ export class CustomDomainSchema extends BaseModel {
 }
 
 export class CustomLinkSchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'linkId', 'name', 'updatedAt'] as const
+  static $columns = ['accountId', 'createdAt', 'domain', 'id', 'linkId', 'name', 'updatedAt'] as const
   $columns = CustomLinkSchema.$columns
+  @column()
+  declare accountId: string
   @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
+  declare createdAt: DateTime
+  @column()
+  declare domain: string
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare linkId: string
   @column()
-  declare name: string | null
+  declare name: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
+  declare updatedAt: DateTime
 }
 
 export class LinkEditSchema extends BaseModel {
@@ -223,7 +227,7 @@ export class LinkVisitSchema extends BaseModel {
 }
 
 export class LinkSchema extends BaseModel {
-  static $columns = ['androidUrl', 'createdAt', 'createdBy', 'deletedAt', 'domain', 'expiresAt', 'id', 'iosUrl', 'original', 'ownedBy', 'path', 'previewDescription', 'previewImageUrl', 'previewTitle', 'updatedAt', 'visits'] as const
+  static $columns = ['androidUrl', 'createdAt', 'createdBy', 'deletedAt', 'domain', 'expiresAt', 'id', 'iosUrl', 'original', 'ownedBy', 'previewDescription', 'previewImageUrl', 'previewTitle', 'updatedAt', 'visits'] as const
   $columns = LinkSchema.$columns
   @column()
   declare androidUrl: string | null
@@ -245,8 +249,6 @@ export class LinkSchema extends BaseModel {
   declare original: string
   @column()
   declare ownedBy: string
-  @column()
-  declare path: string | null
   @column()
   declare previewDescription: string | null
   @column()

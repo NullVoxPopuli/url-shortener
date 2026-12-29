@@ -34,6 +34,12 @@ function hasApps(domain: CustomDomain) {
   return domain.iosAppIds.length > 0 || domain.androidApps.length > 0;
 }
 
+function statusOf(domain: CustomDomain, billing: BillingStatus) {
+  if (!hasApps(domain)) return 'off';
+
+  return billing.plan.appLinks ? 'on' : 'paused';
+}
+
 interface Signature {
   Args: {
     domain: CustomDomain;
@@ -111,7 +117,7 @@ export class AppLinksForm extends Component<Signature> {
       <summary>
         Open in your app:
         {{@domain.hostname}}
-        <span class="muted">({{if (hasApps @domain) "on" "off"}})</span>
+        <span class="muted">({{statusOf @domain @billing}})</span>
       </summary>
 
       <p class="muted">
@@ -172,11 +178,13 @@ export class AppLinksForm extends Component<Signature> {
       {{else}}
         <p class="muted">
           {{#if (hasApps @domain)}}
-            Your plan no longer includes this. The apps you added continue to work.
+            Paused, because your plan does not include this. Links open in the browser.
           {{else}}
             Your plan does not include this.
           {{/if}}
-          <UpgradeLink @billing={{@billing}}>Upgrade to set up your apps.</UpgradeLink>
+          <UpgradeLink @billing={{@billing}}>
+            {{if (hasApps @domain) "Upgrade to turn your apps back on." "Upgrade to set up your apps."}}
+          </UpgradeLink>
         </p>
 
         {{#if (hasApps @domain)}}

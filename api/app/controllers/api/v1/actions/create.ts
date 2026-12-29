@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import { renderLink } from '#services/links';
+import { linkAttributes, renderLink } from '#services/links';
 import { isFreeDestination, parseDestination } from '#services/destination';
 import { parseDeviceDestination } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
@@ -20,15 +20,15 @@ import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
  * createLinkFromValues directly with its flat form body).
  */
 export async function createLink(context: HttpContext) {
-  let input = await context.jsonApi.deserialize(Link);
+  let attributes: Record<string, unknown> = await linkAttributes(context);
 
   return createLinkFromValues(context, {
-    original: input.attributes.original ? String(input.attributes.original) : '',
-    domain: input.attributes.domain ? String(input.attributes.domain) : null,
-    iosUrl: input.attributes.iosUrl,
-    androidUrl: input.attributes.androidUrl,
-    preview: parsePreview(input.attributes),
-    path: input.attributes.path,
+    original: attributes.original ? String(attributes.original) : '',
+    domain: attributes.domain ? String(attributes.domain) : null,
+    iosUrl: attributes.iosUrl,
+    androidUrl: attributes.androidUrl,
+    preview: parsePreview(attributes),
+    path: attributes.path,
   });
 }
 
@@ -145,18 +145,20 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  options: Pick<Link, 'domain' | 'path' | 'iosUrl' | 'androidUrl'> & { preview: PreviewValues }
+  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'> & {
+    path: string | null;
+    preview: PreviewValues;
+  }
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
   link.domain = options.domain;
-  link.path = options.path;
   link.iosUrl = options.iosUrl;
   link.androidUrl = options.androidUrl;
   link.merge(options.preview);
   link.owned_by = accountId;
   link.created_by = user.id;
-  await saveLink(link);
+  await saveLink(link, { path: options.path });
 
   return link;
 }

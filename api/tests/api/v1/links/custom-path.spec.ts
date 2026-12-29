@@ -200,18 +200,16 @@ test.group('Custom paths | create', (group) => {
     );
   });
 
-  test('a name from custom_links keeps its link', async ({ client }) => {
+  test('every name of a link redirects, and holds its path', async ({ client }) => {
     let { user, account, domain } = await withDomain();
-    let old = await createLink(user, account, { domain, original: 'https://example.com/old' });
+    let original = 'https://example.com/sale';
+    let link = await createLink(user, account, { domain, original, path: 'spring' });
 
-    // The table allows duplicates.
-    await CustomLink.createMany([
-      { name: 'docs', link_id: old.id },
-      { name: 'docs', link_id: old.id },
-    ]);
+    await CustomLink.create({ name: 'sale', domain, account_id: account.id, link_id: link.id });
 
-    assertPathError(await post(client, user, { domain, path: 'docs' }), 409, 'already used');
-    await assertLocation('https://example.com/old', visit(client, domain, 'docs'));
+    await assertLocation(original, visit(client, domain, 'spring'));
+    await assertLocation(original, visit(client, domain, 'sale'));
+    assertPathError(await post(client, user, { domain, path: 'sale' }), 409, 'already used');
   });
 });
 
@@ -305,6 +303,7 @@ test.group('Custom paths | edit', (group) => {
 
     let link = await Link.findOrFail(id);
 
+    await link.load('customLinks');
     assert.strictEqual(link.path, 'mine');
     assert.strictEqual(link.original, 'https://emberjs.com/');
   });
@@ -335,22 +334,24 @@ test.group('Custom paths | edit', (group) => {
     await assertStatus(200, patch(client, user, link.id, { path: null }));
   });
 
-  test("a link cannot take a path on a domain that is now another account's", async ({
-    client,
-  }) => {
+  test("a former account's names do not redirect or hold paths", async ({ client }) => {
     let { user, account, domain } = await withDomain();
     let next = await createNewAccount();
-    let link = await createLink(user, account, { domain, path: 'spring' });
+    let link = await createLink(user, account, {
+      domain,
+      path: 'spring',
+      original: 'https://example.com/former',
+    });
+
+    await assertLocation('https://example.com/former', visit(client, domain, 'spring'));
 
     await overridePlan(next.account, 'pro');
     await CustomDomain.query().where('hostname', domain).update({ account_id: next.account.id });
 
+    await assertStatus(404, visit(client, domain, 'spring'));
     await assertStatus(422, patch(client, user, link.id, { path: 'login' }));
-    assertPathError(
-      await post(client, next.user, { domain, path: 'spring' }),
-      409,
-      'another account'
-    );
+    await assertStatus(201, post(client, next.user, { domain, path: 'spring' }));
+    await assertLocation('https://emberjs.com/', visit(client, domain, 'spring'));
   });
 });
 

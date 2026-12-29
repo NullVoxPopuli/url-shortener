@@ -5,6 +5,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import { JsonApiException, toErrorDocument } from '@evoactivity/jsonapi-adonis';
 import { DateTime } from 'luxon';
 import Account from '#models/account';
+import CustomLink from '#models/custom_link';
 import Link from '#models/link';
 import { unprocessable } from '#exceptions/api_errors';
 import { authenticateWithScope } from '#services/api_keys';
@@ -15,6 +16,11 @@ import { planForAccount } from '#services/plans';
 import { linkLimitReached, parseNewLink } from './create.js';
 
 const MAX_ROWS = 500;
+
+interface NewLink {
+  link: Link;
+  path: string | null;
+}
 
 type Result =
   | { status: 'created' | 'exists'; id: string; shortUrl: string }
@@ -51,7 +57,7 @@ export async function importLinks(context: HttpContext) {
         ? Infinity
         : plan.monthlyLinkLimit - (await linksThisMonth(account.id, trx));
 
-    return saveAll(links, domain, room, trx);
+    return saveAll(links, { accountId: account.id, domain, room }, trx);
   });
 
   return { meta: { results } };
@@ -60,7 +66,7 @@ export async function importLinks(context: HttpContext) {
 function newLink(
   row: unknown,
   { domain, account, userId }: { domain: string | null; account: Account; userId: string }
-) {
+): NewLink {
   let { original, path: rawPath } = (row ?? {}) as { original?: unknown; path?: unknown };
   let { url, path } = parseNewLink({ original: original ? String(original) : '', path: rawPath });
 
@@ -70,69 +76,61 @@ function newLink(
   link.id = randomUUID();
   link.original = url.toString();
   link.domain = domain;
-  link.path = path;
   link.owned_by = account.id;
   link.created_by = userId;
 
-  return link;
+  return { link, path };
 }
 
 async function saveAll(
-  links: (Link | JsonApiException)[],
-  domain: string | null,
-  room: number,
+  rows: (NewLink | JsonApiException)[],
+  { accountId, domain, room }: { accountId: string; domain: string | null; room: number },
   trx: TransactionClientContract
 ): Promise<Result[]> {
-  let paths = links.flatMap((link) => (link instanceof Link && link.path ? [link.path] : []));
-  let holders = domain ? await pathHolders(domain, paths, trx) : new Map<string, Link>();
-  let accepted: Link[] = [];
+  let paths = rows.flatMap((row) => ('path' in row && row.path ? [row.path] : []));
+  let holders = domain ? await pathHolders(accountId, domain, paths, trx) : new Map<string, Link>();
+  let accepted: NewLink[] = [];
 
-  let planned = links.map((link) => {
-    if (!(link instanceof Link) || (link.path && holders.has(link.path))) return link;
+  let planned = rows.map((row) => {
+    if (row instanceof JsonApiException || (row.path && holders.has(row.path))) return row;
     if (accepted.length >= room) return linkLimitReached();
 
-    accepted.push(link);
+    accepted.push(row);
     // A later row with the same path is compared with this one.
-    if (link.path) holders.set(link.path, link);
+    if (row.path) holders.set(row.path, row.link);
 
-    return link;
+    return row;
   });
 
-  let created = await insert(accepted, trx);
+  let lost = await insert(accepted, trx);
 
   // Another request took a path after the lookup above.
-  if (domain && created.size < accepted.length) {
-    let lost = accepted.flatMap((link) => (created.has(link.id) || !link.path ? [] : [link.path]));
-    let winners = await pathHolders(domain, lost, trx);
+  if (domain && lost.size > 0) {
+    let winners = await pathHolders(accountId, domain, [...lost], trx);
 
-    for (let path of lost) {
-      let winner = winners.get(path);
-
-      if (winner) holders.set(path, winner);
-    }
+    for (let [path, winner] of winners) holders.set(path, winner);
   }
 
-  return planned.map((link) => {
-    if (!(link instanceof Link)) return errorResult(link);
-    if (created.has(link.id)) return linkResult('created', link);
+  return planned.map((row) => {
+    if (row instanceof JsonApiException) return errorResult(row);
 
-    let holder = holders.get(link.path!)!;
-    let isSame =
-      holder.id !== link.id &&
-      holder.owned_by === link.owned_by &&
-      holder.original === link.original &&
-      !holder.deletedAt;
+    let { link, path } = row;
+    let holder = path ? holders.get(path)! : link;
 
-    return isSame ? linkResult('exists', holder) : errorResult(pathTaken(link, holder));
+    if (holder === link) return linkResult('created', link, path);
+
+    let isSame = holder.original === link.original && !holder.deletedAt;
+
+    return isSame ? linkResult('exists', holder, path) : errorResult(pathTaken(path!, holder));
   });
 }
 
 /**
- * One query for all links, which skips the model hooks. Returns the ids
- * of the created links, without those whose path was just taken.
+ * One query for all links and one for their paths, which skips the model
+ * hooks. Returns the paths that were just taken: their links are removed.
  */
-async function insert(links: Link[], trx: TransactionClientContract) {
-  if (links.length === 0) return new Set<string>();
+async function insert(rows: NewLink[], trx: TransactionClientContract) {
+  if (rows.length === 0) return new Set<string>();
 
   let now = DateTime.local().toFormat(trx.dialect.dateTimeFormat);
 
@@ -140,29 +138,57 @@ async function insert(links: Link[], trx: TransactionClientContract) {
     .insertQuery()
     .table(Link.table)
     .multiInsert(
-      links.map((link) => ({
+      rows.map(({ link }) => ({
         id: link.id,
         original: link.original,
         domain: link.domain,
-        path: link.path,
         owned_by: link.owned_by,
         created_by: link.created_by,
         created_at: now,
         updated_at: now,
       }))
+    );
+
+  let named = rows.filter(({ path }) => path);
+
+  if (named.length === 0) return new Set<string>();
+
+  await trx
+    .insertQuery()
+    .table(CustomLink.table)
+    .multiInsert(
+      named.map(({ link, path }) => ({
+        link_id: link.id,
+        domain: link.domain,
+        account_id: link.owned_by,
+        name: path,
+        created_at: now,
+        updated_at: now,
+      }))
     )
-    .onConflict(['domain', 'path'])
+    .onConflict(['domain', 'name', 'account_id'])
     .ignore();
 
   // Lucid does not support `returning` on SQLite.
-  let created = await Link.query({ client: trx })
-    .select('id')
+  let saved = await CustomLink.query({ client: trx })
+    .select('link_id')
     .whereIn(
-      'id',
-      links.map((link) => link.id)
+      'link_id',
+      named.map(({ link }) => link.id)
     );
+  let savedIds = new Set(saved.map((name) => name.link_id));
+  let lost = named.filter(({ link }) => !savedIds.has(link.id));
 
-  return new Set(created.map((link) => link.id));
+  if (lost.length > 0) {
+    await Link.query({ client: trx })
+      .whereIn(
+        'id',
+        lost.map(({ link }) => link.id)
+      )
+      .delete();
+  }
+
+  return new Set(lost.map(({ path }) => path!));
 }
 
 function orError<T>(callback: () => T): T | JsonApiException {
@@ -175,8 +201,8 @@ function orError<T>(callback: () => T): T | JsonApiException {
   }
 }
 
-function linkResult(status: 'created' | 'exists', link: Link): Result {
-  return { status, id: link.id, shortUrl: link.shortUrl };
+function linkResult(status: 'created' | 'exists', link: Link, path: string | null): Result {
+  return { status, id: link.id, shortUrl: link.shortUrlFor(path) };
 }
 
 function errorResult(exception: JsonApiException): Result {

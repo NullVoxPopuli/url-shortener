@@ -164,7 +164,6 @@ test.group('POST /v1/links/import', (group) => {
 
   test('a path with another destination is an error', async ({ client }) => {
     let { user, account, domain } = await withDomain();
-    let old = await createLink(user, account, { domain, original: 'https://example.com/old' });
 
     await createLink(user, account, { domain, path: 'used', original: 'https://example.com/1' });
     await createLink(user, account, {
@@ -173,7 +172,7 @@ test.group('POST /v1/links/import', (group) => {
       original: 'https://example.com/2',
       deletedAt: DateTime.utc(),
     });
-    await CustomLink.create({ name: 'legacy', link_id: old.id });
+    await createLink(user, account, { domain, path: 'old', original: 'https://example.com/old' });
 
     let results = await resultsOf(
       send(client, user, {
@@ -181,8 +180,8 @@ test.group('POST /v1/links/import', (group) => {
         links: [
           { original: 'https://example.com/new', path: 'used' },
           { original: 'https://example.com/2', path: 'deleted' },
-          { original: 'https://example.com/new', path: 'legacy' },
-          { original: 'https://example.com/old', path: 'legacy' },
+          { original: 'https://example.com/new', path: 'old' },
+          { original: 'https://example.com/old', path: 'old' },
           { original: 'https://example.com/3', path: 'twice' },
           { original: 'https://example.com/3', path: 'twice' },
           { original: 'https://example.com/4', path: 'twice' },
@@ -204,7 +203,7 @@ test.group('POST /v1/links/import', (group) => {
     assert.include(results[1].error.detail, 'deleted link');
   });
 
-  test("another account's link is never reported as existing", async ({ client }) => {
+  test("a former account's link does not hold its path", async ({ client }) => {
     let { user, account, domain } = await withDomain();
     let next = await createNewAccount();
 
@@ -212,12 +211,29 @@ test.group('POST /v1/links/import', (group) => {
     await overridePlan(next.account, 'essentials');
     await CustomDomain.query().where('hostname', domain).update({ account_id: next.account.id });
 
-    let [result] = await resultsOf(
-      send(client, next.user, { domain, links: [{ original: 'https://example.com/', path: 'a' }] })
-    );
+    let body = { domain, links: [{ original: 'https://example.com/', path: 'a' }] };
+    let [first] = await resultsOf(send(client, next.user, body));
+    let [second] = await resultsOf(send(client, next.user, body));
 
-    assert.strictEqual(result.status, 'error');
-    assert.include(result.error.detail, 'another account');
+    assert.strictEqual(first.status, 'created');
+    assert.strictEqual(second.status, 'exists');
+    assert.strictEqual(second.id, first.id);
+  });
+
+  test('imports at once with the same paths leave no links without a path', async ({ client }) => {
+    let { user, account, domain } = await withDomain();
+    let links = urls(20).map((link, i) => ({ ...link, path: `p${i}` }));
+    let both = await Promise.all([
+      resultsOf(send(client, user, { domain, links })),
+      resultsOf(send(client, user, { domain, links })),
+    ]);
+
+    assert.lengthOf(
+      both.flat().filter(({ status }: { status: string }) => status === 'created'),
+      20
+    );
+    assert.strictEqual(await linksThisMonth(account.id), 20);
+    assert.lengthOf(await CustomLink.query().where('account_id', account.id), 20);
   });
 
   test('rows over the monthly limit get an error', async ({ client }) => {
