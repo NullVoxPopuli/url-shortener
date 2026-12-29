@@ -20,107 +20,38 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { merge } from 'ts-deepmerge';
 import v1 from '#controllers/api/v1/swag';
-import type { OpenAPIObject } from 'openapi3-ts/oas31';
+import type { OpenAPIObject, SchemaObject } from 'openapi3-ts/oas31';
 import { JSON_API_MEDIA_TYPE as mimeType } from '@evoactivity/jsonapi-adonis';
 
-const specName = '{ json:api }';
-import { componentSchemaRef, jsonapiRef, ref } from '#openapi';
 import { DOMAIN } from '#start/env';
 
 const HERE = import.meta.dirname;
 const PUBLIC = join(HERE, '../public');
 const OUTPUT_PATH = join(PUBLIC, 'swagger.json');
 
-const SWAGGER_SCHEMAS = {
-  Any: { description: 'Any JSON object not defined as schema' },
-  Relationship: {
-    description: `A ${specName} Relationship`,
-    schema: {
-      type: 'object',
-      properties: {
-        data: {
+const SWAGGER_SCHEMAS: Record<string, SchemaObject> = {
+  Errors: {
+    type: 'object',
+    properties: {
+      errors: {
+        type: 'array',
+        items: {
           type: 'object',
           properties: {
-            type: 'string',
-            id: 'string',
-          },
-        },
-      },
-    },
-  },
-  Link: {
-    description: 'A Link',
-    schema: {
-      type: 'object',
-      properties: {
-        id: 'string',
-        attributes: {
-          schema: {
-            type: 'object',
-            properties: {
-              shortUrl: 'string',
-              iosUrl: 'string',
-              androidUrl: 'string',
-              path: 'string',
-              visits: 'integer',
-              createdAt: 'date',
-              updatedAt: 'date',
-              expiresAt: 'date',
-              previewTitle: 'string',
-              previewDescription: 'string',
-              previewImageUrl: 'string',
+            status: { type: 'string', description: 'The HTTP status, as text.' },
+            title: { type: 'string', description: 'What went wrong, in a few words.' },
+            detail: { type: 'string', description: 'What went wrong, in a full sentence.' },
+            code: { type: 'string', description: 'A short code for the error. Often left out.' },
+            source: {
+              type: 'object',
+              description: 'The part of the request that has the problem. Often left out.',
+              properties: {
+                pointer: { type: 'string', description: 'The place in the body.' },
+                parameter: { type: 'string', description: 'The name of the query parameter.' },
+              },
             },
           },
         },
-        relationships: {
-          type: 'object',
-          properties: {
-            ownedBy: componentSchemaRef('Relationship'),
-            createdBy: componentSchemaRef('Relationship'),
-          },
-        },
-      },
-    },
-  },
-  Unauthenticated: {
-    description: 'Unauthenticated',
-    content: {
-      [mimeType]: {
-        schema: {
-          $ref: '#/components/schemas/Error',
-        },
-      },
-    },
-  },
-  NotFound: {
-    description: 'Not Found',
-    content: {
-      [mimeType]: {
-        schema: {
-          $ref: '#/components/schemas/Error',
-        },
-      },
-    },
-  },
-  UnsupportedMediaType: {
-    description: 'Unsupported Media Type',
-    content: {
-      'application/json': ref(jsonapiRef('errors')),
-      'text/html': ref(jsonapiRef('errors')),
-      '*': ref(jsonapiRef('errors')),
-    },
-  },
-  Error: {
-    description: 'A{ json:api } error. See: https://jsonapi.org/examples/#error-objects',
-    schema: {
-      type: 'object',
-      properties: {
-        // per spec, the status member is a string
-        status: { type: 'string' },
-        title: { type: 'string' },
-        detail: { type: 'string' },
-        source: { type: 'string' },
-        code: { type: 'string' },
       },
     },
   },
@@ -132,7 +63,7 @@ const SWAGGER_SCHEMAS = {
  */
 function generate() {
   const main: OpenAPIObject = {
-    openapi: '3.0.0',
+    openapi: '3.1.0',
     info: {
       title: 'nvp.gg API Documentation',
       version: '1.0.0',
@@ -171,17 +102,34 @@ function generate() {
       },
       termsOfService: `https://docs.${DOMAIN}/terms`,
       description: stripIndent`
-        Documentation for the [\`{ json:api }\`](https://jsonapi.org) API for using [nvp.gg](https://nvp.gg)
+        How to use [nvp.gg](https://nvp.gg) from your own code. The API follows the [\`{ json:api }\`](https://jsonapi.org) rules.
 
-        ------------------------
+        ## Log in
 
-        Unauthenticated users are limited to 1 request per minute, except for the list of plans.
+        The links endpoints work with an API key. Create a key in the dashboard, under "API Keys". Then send it with each request:
 
-        Authenticated users are limited to 100 requests per minute.
+        \`Authorization: Bearer nvp_...\`
 
-        All endpoints use the \`${mimeType}\` MIME type for both \`Accept\` and \`Content-Type\` headers.
+        - A key works for one account only.
+        - A key can do only what its scopes allow. \`links:read\` can see links. \`links:write\` can change them.
 
-        The links endpoints accept an API key via \`Authorization: Bearer nvp_...\` — create one in the dashboard under "API Keys". Keys carry scopes (\`links:read\`, \`links:write\`) and are pinned to the account they were created in. Everything else requires the first-party browser session.
+        All other endpoints need you to be logged in on the website. API keys do not work there. The list of plans needs no login.
+
+        ## Headers
+
+        Use \`${mimeType}\` for the \`Accept\` header and the \`Content-Type\` header. If you use something else, you get the 415 error.
+
+        ## Limits
+
+        - With an API key: 100 requests each minute. All your keys for one account count together.
+        - Without a login: 1 request each minute.
+        - The list of plans: 30 requests each minute.
+
+        If you send too many requests, you get the 429 error. The \`Retry-After\` header says how many seconds to wait.
+
+        ## Errors
+
+        When something goes wrong, the response has a list named \`errors\`. Read \`detail\` to see what happened.
       `,
     },
     components: {
@@ -190,13 +138,10 @@ function generate() {
           type: 'http',
           scheme: 'bearer',
           description:
-            'An API key (`nvp_...`), created in the dashboard under "API Keys". Keys are scoped (`links:read`, `links:write`) and pinned to one account.',
+            'Your API key. It starts with `nvp_`. Create one in the dashboard, under "API Keys".',
         },
       },
       schemas: {
-        jsonapi: {
-          $ref: 'https://raw.githubusercontent.com/json-api/json-api/refs/heads/gh-pages/_schemas/1.0/schema.json',
-        },
         ...SWAGGER_SCHEMAS,
       },
     },
