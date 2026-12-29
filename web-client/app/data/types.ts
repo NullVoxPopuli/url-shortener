@@ -23,6 +23,8 @@ export interface Plan {
   linkExpiration: boolean;
   deviceDestinations: boolean;
   socialPreviews: boolean;
+  /** Whether custom domains can open installed apps. */
+  appLinks: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export interface Overage {
     | 'deviceLinks'
     | 'previewLinks'
     | 'customDomains'
+    | 'appDomains'
     | 'apiKeys'
     | 'teammates';
   used: number;
@@ -170,7 +173,21 @@ export interface Invitation {
   [Type]: 'invitation';
 }
 
-export interface CustomDomain {
+export interface AndroidApp {
+  packageName: string;
+  /** SHA-256 fingerprints of the signing certificates. */
+  fingerprints: string[];
+}
+
+/**
+ * The apps that open a domain's links when they are installed.
+ */
+export interface DomainApps {
+  iosAppIds: string[];
+  androidApps: AndroidApp[];
+}
+
+export interface CustomDomain extends DomainApps {
   id: string;
   hostname: string;
   createdAt: string;

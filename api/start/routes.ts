@@ -68,6 +68,7 @@ router
       router.get('domains', [domains, 'index']).as('custom-domain.index');
       router.post('domains', [domains, 'create']).as('custom-domain.store');
       router.post('domains/:id/verify', [domains, 'verify']).as('custom-domain.verify');
+      router.patch('domains/:id', [domains, 'update']).as('custom-domain.update');
       router.delete('domains/:id', [domains, 'delete']).as('custom-domain.destroy');
 
       router.delete('memberships/:id', [memberships, 'delete']).as('membership.destroy');
@@ -171,6 +172,7 @@ router
     router.get('/privacy', ({ view }) => view.render('docs/privacy'));
     router.get('/terms', ({ view }) => view.render('docs/terms'));
     router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
+    router.get('/app-links', ({ view }) => view.render('docs/app-links'));
     router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
   })
   .domain(`docs.${DOMAIN}`);
@@ -191,8 +193,13 @@ router
 
 /**
  * Custom-domain hosts match none of the registered domains above, so
- * they fall through to this domainless group: short links only.
+ * they fall through to this domainless group: short links, and the
+ * files that let apps open them.
  */
 router.group(() => {
+  let appLinks = () => import('#controllers/app_links');
+
+  router.get('/.well-known/apple-app-site-association', [appLinks, 'apple']);
+  router.get('/.well-known/assetlinks.json', [appLinks, 'android']);
   router.get('/:id', [() => import('#controllers/redirect'), 'findLink']);
 });

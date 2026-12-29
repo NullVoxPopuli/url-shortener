@@ -1,0 +1,140 @@
+@layout.app({ title: 'Open links in your app' })
+  @slot('meta')
+    <meta
+      name="description"
+      content="How to open nvp.gg links in your iOS or Android app, with Universal Links and App Links."
+    />
+  @endslot
+  
+  <div class="ember-primitives__hero__wrapper">
+    <div class="hero-content">
+      <h1>
+        Open links in your app
+      </h1>
+      <em>Last updated: December 27, 2026</em>
+    </div>
+  </div>
+
+  <main class="legal">
+    <p>
+      The links on your custom domain can open your app on phones that have it, through iOS Universal
+      Links and Android App Links. Phones without the app open the link's destination in the browser.
+      To send them to an app store instead, set the link's iOS and Android destinations to the store pages.
+    </p>
+    <p>
+      You need a verified custom domain, and a plan that includes this feature. See the
+      <a href="https://app.{{ DOMAIN }}/pricing">pricing page</a>. Links on {{ DOMAIN }} cannot open apps.
+      The examples on this page use <code>go.example.com</code>.
+    </p>
+
+    <h2 id="dashboard">
+      1. Add your app to the domain
+    </h2>
+    <p>
+      In the <a href="https://app.{{ DOMAIN }}">dashboard</a>, open "Domains", then "Open in your app"
+      under your domain. Enter one or both:
+    </p>
+    <ul>
+      <li>
+        <strong>iOS:</strong>
+        the app ID, which is your team ID, a dot, and the bundle ID. For example,
+        <code>ABCDE12345.com.example.app</code>. The team ID is in your Apple Developer account, under
+        the membership details.
+      </li>
+      <li>
+        <strong>Android:</strong>
+        the package name, for example <code>com.example.app</code>, and the
+        SHA-256 fingerprint of the certificate that signs the app. If Google Play signs your app, copy
+        the fingerprint from the app signing page in the Play Console, because the one from your own
+        keystore is different.
+      </li>
+    </ul>
+    <p>
+      nvp.gg then serves the two files that the phones look for. Open them to check your setup:
+    </p>
+    <pre>
+      https://go.example.com/.well-known/apple-app-site-association
+      https://go.example.com/.well-known/assetlinks.json
+    </pre>
+
+    <h2 id="app">
+      2. Declare the domain in your app
+    </h2>
+    <p>
+      <strong>iOS:</strong>
+      in Xcode, add the
+      <a href="https://developer.apple.com/documentation/xcode/supporting-associated-domains">Associated Domains</a>
+      capability with this entry:
+    </p>
+    <pre>
+      applinks:go.example.com
+    </pre>
+    <p>
+      <strong>Android:</strong>
+      add an
+      <a href="https://developer.android.com/training/app-links">intent filter</a>
+      with <code>autoVerify</code>
+      to the activity that opens links:
+    </p>
+    <pre>
+      &lt;intent-filter android:autoVerify="true"&gt;
+        &lt;action android:name="android.intent.action.VIEW" /&gt;
+        &lt;category android:name="android.intent.category.DEFAULT" /&gt;
+        &lt;category android:name="android.intent.category.BROWSABLE" /&gt;
+        &lt;data android:scheme="https" android:host="go.example.com" /&gt;
+      &lt;/intent-filter&gt;
+    </pre>
+
+    <h2 id="destination">
+      3. Find the destination in your app
+    </h2>
+    <p>
+      Your app receives the short URL, not its destination. To get the destination, send a GET request
+      to the short URL, tell your HTTP client not to follow redirects, and read the
+      <code>Location</code>
+      header:
+    </p>
+    <pre>
+      curl --include https://go.example.com/abc123
+
+      HTTP/1.1 302 Found
+      location: https://example.com/spring-sale
+    </pre>
+    <p>
+      This request counts as a visit. If your app does not send it, nvp.gg never sees the visit and
+      does not count it. A link that was deleted or has expired returns 404.
+    </p>
+
+    <h2 id="limits">
+      Limits
+    </h2>
+    <ul>
+      <li>
+        People must tap the link. A link typed into the browser's address bar opens the website.
+      </li>
+      <li>
+        A link that redirects to your short link may open the browser instead of the app. This includes
+        old links that you redirect from another domain.
+      </li>
+      <li>
+        Some apps open links in their own browser, which may not open your app.
+      </li>
+      <li>
+        Changes take time. Apple's servers fetch the iOS file within a day, and devices check for a new
+        one about once a week. To test a change on iOS, install the app again, or use
+        <a
+          href="https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains"
+        >developer mode</a>.
+      </li>
+      <li>
+        If someone installs your app after they tap a link, the app does not receive that link.
+      </li>
+      <li>
+        This works only while you have a paid plan that includes it. If you change to a plan without it,
+        your links open in the browser after the time you paid for ends. Phones can take about a week to
+        notice. Your apps stay saved, and an upgrade turns them back on. A domain over your plan's limit
+        opens no apps.
+      </li>
+    </ul>
+  </main>
+@end

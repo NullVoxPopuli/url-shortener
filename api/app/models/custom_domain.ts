@@ -6,6 +6,18 @@ import Account from './account.js';
 import { DOMAIN } from '#start/env';
 import type { BelongsTo } from '@adonisjs/lucid/types/relations';
 
+export interface AndroidApp {
+  packageName: string;
+  /** SHA-256 fingerprints of the signing certificates. */
+  fingerprints: string[];
+}
+
+/** An empty list is stored as null. */
+const jsonList = {
+  prepare: (value?: unknown[] | null) => (value?.length ? JSON.stringify(value) : null),
+  consume: (value: string | null) => (value ? JSON.parse(value) : []),
+};
+
 export default class CustomDomain extends BaseModel {
   @column({ isPrimary: true })
   declare id: number;
@@ -31,6 +43,13 @@ export default class CustomDomain extends BaseModel {
 
   @column()
   declare cnameLabel: string;
+
+  /** The apps that open this domain's links when they are installed. */
+  @column(jsonList)
+  declare iosAppIds: string[];
+
+  @column(jsonList)
+  declare androidApps: AndroidApp[];
 
   /**
    * Account names repeat, and so does the count after a removal. The

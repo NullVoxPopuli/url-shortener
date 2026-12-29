@@ -4,6 +4,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import CustomDomain from '#models/custom_domain';
 import { accountContext } from '#services/account_context';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
+import { addsTo, parseAndroidApps, parseIosAppIds } from '#services/app_links';
 import { planForAccount } from '#services/plans';
 import { domainsQuery, isAbandoned, pointsAtTarget } from '#services/custom_domains';
 import { addToHeroku, ensureCertificate, removeFromHeroku } from '#services/heroku_domains';
@@ -146,6 +147,57 @@ export async function verifyDomain(context: HttpContext) {
 
     await domain.save();
   }
+
+  return context.jsonApi.render(domain);
+}
+
+/**
+ * PATCH /v1/domains/:id
+ *
+ * Changes which apps open the domain's links.
+ */
+export async function updateDomain(context: HttpContext) {
+  let { auth, request } = context;
+
+  let user = await auth.use('web').authenticate();
+  let id = request.param('id');
+
+  let account = await accountContext(context, user);
+
+  if (!account) {
+    throw notFound('Account', String(request.input('accountId')));
+  }
+
+  let membership = await membershipFor(user.id, account.id);
+
+  if (membership?.role !== 'admin') {
+    throw notAuthorized('Only account admins can manage domains');
+  }
+
+  let plan = await planForAccount(account);
+  let domain = await domainsQuery(context, plan.customDomains)
+    .where('custom_domains.id', id)
+    .where('custom_domains.account_id', account.id)
+    .first();
+
+  if (!domain) {
+    throw notFound('CustomDomain', id);
+  }
+
+  let { attributes } = await context.jsonApi.deserialize(CustomDomain, { expectedId: id });
+
+  let iosAppIds =
+    'iosAppIds' in attributes ? parseIosAppIds(attributes.iosAppIds) : domain.iosAppIds;
+  let androidApps =
+    'androidApps' in attributes ? parseAndroidApps(attributes.androidApps) : domain.androidApps;
+
+  let isAdding = addsTo(domain.iosAppIds, iosAppIds) || addsTo(domain.androidApps, androidApps);
+
+  if (isAdding && !plan.appLinks) {
+    throw paymentRequired('Payment required', 'Opening links in apps is not included in your plan');
+  }
+
+  await domain.merge({ iosAppIds, androidApps }).save();
 
   return context.jsonApi.render(domain);
 }

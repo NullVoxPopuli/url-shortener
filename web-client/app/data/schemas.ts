@@ -32,6 +32,7 @@ export const SCHEMAS = [
       { kind: 'field', name: 'linkExpiration' },
       { kind: 'field', name: 'deviceDestinations' },
       { kind: 'field', name: 'socialPreviews' },
+      { kind: 'field', name: 'appLinks' },
     ],
   }),
   withDefaults({
@@ -121,6 +122,8 @@ export const SCHEMAS = [
       { kind: 'field', name: 'cnameTarget' },
       { kind: 'field', name: 'isDnsVerified' },
       { kind: 'field', name: 'isVerified' },
+      { kind: 'array', name: 'iosAppIds' },
+      { kind: 'array', name: 'androidApps' },
       { kind: 'field', name: 'createdAt' },
       { kind: 'field', name: 'isActive' },
       {

@@ -1,7 +1,7 @@
 import Route from '@ember/routing/route';
 import { service } from '@ember/service';
 
-import { getDomains } from '#app/data/requests';
+import { getBillingStatus, getDomains } from '#app/data/requests';
 
 import type { Store } from '@warp-drive/core';
 
@@ -17,6 +17,7 @@ export default class DashboardDomainsRoute extends Route {
     return {
       accountId,
       isAdmin,
+      billing: this.store.request(getBillingStatus(accountId)),
       domains: this.store.request(getDomains(accountId)),
     };
   }
