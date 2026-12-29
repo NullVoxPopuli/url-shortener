@@ -3,11 +3,13 @@ import type { HttpContext } from '@adonisjs/core/http';
 import Link from '#models/link';
 import LinkEdit from '#models/link_edit';
 import { notAuthorized, notFound, paymentRequired, unprocessable } from '#exceptions/api_errors';
+import { assertUsableDomain } from '#services/custom_domains';
+import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
 import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
 import { parseDestination } from '#services/destination';
 import { parseDeviceDestination } from '#services/device_destinations';
-import { renderLink } from '#services/links';
+import { linkAttributes, renderLink } from '#services/links';
 import { parsePreview, setsPreview } from '#services/social_preview';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
@@ -15,10 +17,10 @@ import { isUUID } from '#utils/uuid';
 /**
  * PATCH /v1/links/:id
  *
- * Changes the destinations, the expiration, and / or the social preview
- * of a link. All are plan features: every change counts against the
- * plan's monthly edit quota, and setting an expiration, a device
- * destination, or a preview needs a plan that includes it.
+ * Changes the destinations, the expiration, the social preview, and / or
+ * the custom path of a link. Every change counts against the plan's
+ * monthly edit quota, and setting an expiration, a device destination, or
+ * a preview needs a plan that includes it.
  */
 export async function updateLink(context: HttpContext) {
   let { request } = context;
@@ -33,6 +35,8 @@ export async function updateLink(context: HttpContext) {
   // Scoped to the caller's account, so someone else's link 404s like a missing id.
   let link = await Link.query()
     .select('links.*')
+    .preload('customLinks')
+    .preload('targets')
     .withScopes((scopes) => scopes.withPermissions(user.id))
     .where('links.owned_by', account.id)
     .where('links.id', id)
@@ -49,10 +53,10 @@ export async function updateLink(context: HttpContext) {
   let { customDomains } = await planForAccount(account);
   let render = () => renderLink(context, link, { userId: user.id, domainLimit: customDomains });
 
-  let input = await context.jsonApi.deserialize(Link, { expectedId: id });
-  let changes = parseChanges(input.attributes);
+  let attributes = await linkAttributes(context, { expectedId: id });
+  let changes = parseChanges(attributes);
 
-  let preview = parsePreview(input.attributes);
+  let preview = parsePreview(attributes);
 
   if (Object.values(changes).every((change) => !change) && Object.keys(preview).length === 0) {
     // Nothing to change: no edit is spent.
@@ -76,8 +80,7 @@ export async function updateLink(context: HttpContext) {
 
   // After a downgrade, the URLs a link already has can stay or be cleared.
   let setsDeviceDestination =
-    (changes.iosUrl?.value && changes.iosUrl.value !== link.iosUrl) ||
-    (changes.androidUrl?.value && changes.androidUrl.value !== link.androidUrl);
+    newValue(changes.iosUrl, link.iosUrl) || newValue(changes.androidUrl, link.androidUrl);
 
   if (setsDeviceDestination && !quota.plan.deviceDestinations) {
     throw paymentRequired('Payment required', 'Device destinations are not included in your plan');
@@ -85,6 +88,13 @@ export async function updateLink(context: HttpContext) {
 
   if (setsPreview(preview, link) && !quota.plan.socialPreviews) {
     throw paymentRequired('Payment required', 'Social previews are not included in your plan');
+  }
+
+  if (changes.path?.value && changes.path.value !== link.path) {
+    if (!link.domain) throw pathNeedsDomain();
+
+    // The domain can belong to another account since the link was made.
+    await assertUsableDomain(account.id, link.domain, customDomains);
   }
 
   let edit = new LinkEdit();
@@ -98,17 +108,10 @@ export async function updateLink(context: HttpContext) {
   edit.previousPreviewTitle = link.previewTitle;
   edit.previousPreviewDescription = link.previewDescription;
   edit.previousPreviewImageUrl = link.previewImageUrl;
+  edit.previousPath = link.path;
 
   if (changes.original) {
     link.original = changes.original.value;
-  }
-
-  if (changes.iosUrl) {
-    link.iosUrl = changes.iosUrl.value;
-  }
-
-  if (changes.androidUrl) {
-    link.androidUrl = changes.androidUrl.value;
   }
 
   if (changes.expiresAt) {
@@ -117,20 +120,30 @@ export async function updateLink(context: HttpContext) {
 
   link.merge(preview);
 
-  if (!link.$isDirty) {
+  let extras = {
+    path: newValue(changes.path, link.path),
+    iosUrl: newValue(changes.iosUrl, link.iosUrl),
+    androidUrl: newValue(changes.androidUrl, link.androidUrl),
+  };
+
+  if (!link.$isDirty && Object.values(extras).every((value) => value === undefined)) {
     // Same values as before: no edit is spent.
     return render();
   }
 
-  await link.save();
-  await edit.save();
+  await saveLink(link, { ...extras, edit });
 
   return render();
 }
 
+/** Undefined when the request does not change the saved value. */
+function newValue(change: { value: string | null } | null, saved: string | null) {
+  return change && change.value !== saved ? change.value : undefined;
+}
+
 /**
- * Wrapped in `{ value }` so a requested `expiresAt: null` (clear the
- * expiration) is distinct from "not sent".
+ * Wrapped in `{ value }` so a requested null (clear the expiration or
+ * the path) is distinct from "not sent".
  */
 function parseChanges(attributes: Record<string, unknown>) {
   let original: { value: string } | null = null;
@@ -172,5 +185,7 @@ function parseChanges(attributes: Record<string, unknown>) {
     }
   }
 
-  return { original, iosUrl, androidUrl, expiresAt };
+  let path = 'path' in attributes ? { value: parsePath(attributes.path) } : null;
+
+  return { original, iosUrl, androidUrl, expiresAt, path };
 }

@@ -5,6 +5,8 @@ import db from '@adonisjs/lucid/services/db';
 import Account from '#models/account';
 import User from '#models/user';
 import { faker } from '@faker-js/faker';
+import { saveLink } from '#services/custom_paths';
+import type { LinkExtras } from '#services/custom_paths';
 import Link from '#models/link';
 import AccountMembership from '#models/account_membership';
 
@@ -61,26 +63,29 @@ export async function createNewAccount(options?: {
   return { user, account };
 }
 
+export type LinkOptions = Partial<Omit<InstanceType<typeof Link>, keyof LinkExtras>> & LinkExtras;
+
 export async function createLink(
   user: User,
   account: Account,
-  urlOrOptions?: string | Partial<InstanceType<typeof Link>>
+  urlOrOptions?: string | LinkOptions
 ) {
   let link = new Link();
 
   let options =
     typeof urlOrOptions === 'string'
       ? { original: urlOrOptions }
-      : urlOrOptions || ({} as Partial<InstanceType<typeof Link>>);
+      : urlOrOptions || ({} as LinkOptions);
+  let { path, iosUrl, androidUrl, ...columns } = options;
 
-  Object.assign(link, options);
+  Object.assign(link, columns);
   link.original =
     'original' in options && options.original
       ? options.original
       : (faker.helpers.arrayElement(nonFreeURLs) ?? faker.internet.url());
   link.owned_by = account.id;
   link.created_by = user.id;
-  await link.save();
+  await saveLink(link, { path, iosUrl, androidUrl });
 
   return link;
 }

@@ -151,6 +151,24 @@ module('Rendering | dashboard | LinksTable', function (hooks) {
       .containsText('does not redirect');
   });
 
+  test('a link on a domain that is not set up has a warning', async function (assert) {
+    const links = [
+      makeLink(),
+      makeLink({ id: 'link-2', domain: 'go.example.com', isDomainReady: false }),
+      makeLink({ id: 'link-3', isActive: false, isDomainReady: false }),
+    ];
+
+    await render(
+      <template><LinksTable @links={{links}} @watermark={{true}} /></template>
+    );
+
+    assert.dom('[data-test-not-ready]').exists({ count: 1 });
+    assert
+      .dom('tbody tr:nth-child(2) [data-test-not-ready]')
+      .containsText('Not live yet')
+      .containsText('go.example.com is not set up');
+  });
+
   test('a link the user cannot change has no Edit or Delete', async function (assert) {
     const links = [makeLink(), makeLink({ id: 'link-2', canChange: false })];
     const onDelete = (link: Link) => assert.step(`delete:${link.id}`);

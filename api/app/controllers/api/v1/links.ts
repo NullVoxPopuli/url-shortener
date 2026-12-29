@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http';
 import { action } from '../base.js';
 import { createLink } from './actions/create.js';
 import { deleteLink } from './actions/delete.js';
+import { importLinks } from './actions/import.js';
 import { restoreLink } from './actions/restore.js';
 import { showLink } from './actions/show.js';
 import { updateLink } from './actions/update.js';
@@ -26,6 +27,15 @@ export default class LinksController {
      *       the whole API is rate limited by IP.
      */
     return action(context, createLink);
+  }
+
+  /**
+   * @import
+   * @summary create many links
+   * @description Creates up to 500 links, with one result for each row.
+   */
+  async import(context: HttpContext) {
+    return action(context, importLinks);
   }
 
   /**

@@ -36,14 +36,11 @@
       to appear.
     </p>
     <p>
-      nvp.gg does not replace these Firebase features:
+      nvp.gg does not replace this Firebase feature:
     </p>
     <ul>
       <li>
-        deep links that continue after an app is installed;
-      </li>
-      <li>
-        short links with a path that you choose.
+        deep links that continue after an app is installed.
       </li>
     </ul>
     <p>
@@ -74,8 +71,23 @@
       them everywhere you published them.
     </p>
     <p>
-      Links on your own domain can continue to work if your web host redirects each old path to its
-      new short link. Step 5 shows how.
+      Links on your own domain can continue to work, in one of two ways:
+    </p>
+    <ul>
+      <li>
+        <strong>Move the domain to nvp.gg</strong>: you create each link again with the same path, so the
+        short URL stays the same, for example <code>https://go.example.com/spring</code>. The old links can
+        stop for up to an hour while the certificate is made. See <a href="#custom-domain">Keep your domain and paths</a>.
+      </li>
+      <li>
+        <strong>Keep the domain at your web host</strong>: the host redirects each old path to a new
+        short link, with no interruption. See
+        <a href="#redirects">Redirect old paths on Firebase Hosting</a>.
+      </li>
+    </ul>
+    <p>
+      Keep the domain at your web host if it also serves a website, or if your links have more than one
+      part in the path, such as <code>example.com/links/spring</code>. A path on nvp.gg has one part.
     </p>
 
     <h2 id="steps">
@@ -93,15 +105,17 @@
         <a href="https://app.{{ DOMAIN }}/pricing">pricing page</a>. To use the API, choose a plan that includes API keys.
       </li>
       <li>
-        Find the destination of each link in the "Deep link" column. If the row has UTM values, add
-        them to the destination. nvp.gg does not add query parameters to a destination.
-        If the row has a social title, description, or image, set them on the new link as
-        <code>previewTitle</code>, <code>previewDescription</code>, and
-        <code>previewImageUrl</code>.
+        If the links have social previews, or iOS and Android destinations, create them one at a time
+        in the dashboard or with the API. The import does not read those values. See
+        <a href="#api">Create links with the API</a>.
       </li>
       <li>
-        Create the new links in the <a href="https://app.{{ DOMAIN }}">dashboard</a>, or with the
-        API as shown below. Record the new short URL next to the old one.
+        If you move your domain to nvp.gg, go to step 7 after you follow
+        <a href="#custom-domain">Keep your domain and paths</a>.
+      </li>
+      <li>
+        <a href="#import">Import each CSV file</a>, and download the results. They list the new short
+        URL of each old link.
       </li>
       <li>
         If the old links use your own domain, add a redirect for each one at your web host. If they
@@ -112,23 +126,56 @@
       </li>
     </ol>
 
-    <h3 id="api">
-      Create a link with the API
+    <h3 id="import">
+      Import a CSV file
     </h3>
     <p>
-      Create an API key in the dashboard, with this scope: <code>links:write</code>. The new short URL
-      is in <code>data.attributes.shortUrl</code>. A key can make 100 requests per minute.
+      In the <a href="https://app.{{ DOMAIN }}">dashboard</a>, open "Links", and then "Import a CSV
+      file". Every plan includes the import, and each new link counts against your monthly limit.
+      Nothing is created before you check the preview.
+    </p>
+    <ul>
+      <li>
+        The import uses the "Deep link" column as the destination and the "Short link" column as the
+        old link. If it does not find them, choose the columns yourself.
+      </li>
+      <li>
+        It can add the values of the UTM columns to the destinations. After the import, nvp.gg ignores
+        query parameters that a visitor adds to a short link.
+      </li>
+      <li>
+        It keeps the old paths only on a custom domain. On the default domain, each link gets a new
+        generated code.
+      </li>
+      <li>
+        If the import stops, you can import the same file again. Links that have a path are not
+        created twice, but links without a path are.
+      </li>
+    </ul>
+
+    <h3 id="api">
+      Create links with the API
+    </h3>
+    <p>
+      The API is an alternative to the import page. Create an API key in the dashboard, with this
+      scope: <code>links:write</code>. One request can create up to 500 links, and a key can make 100
+      requests per minute. The answer has one result for each link, in the same order, in
+      <code>meta.results</code>.
     </p>
     <pre>
       curl --request POST \
         --header 'Content-Type: application/vnd.api+json' \
         --header 'Accept: application/vnd.api+json' \
         --header 'Authorization: Bearer nvp_...' \
-        --data '{ "data": { "type": "link", "attributes": { "original": "https://example.com/spring-sale" } } }' \
-        https://api.{{ DOMAIN }}/v1/links
+        --data '{ "links": [{ "original": "https://example.com/spring-sale" }] }' \
+        https://api.{{ DOMAIN }}/v1/links/import
     </pre>
     <p>
-      To set device destinations, also send these attributes: <code>iosUrl</code>, <code>androidUrl</code>.
+      For device destinations and social previews, send one link at a time to
+      <code>https://api.{{ DOMAIN }}/v1/links</code>, with any of these attributes: <code>iosUrl</code>,
+      <code>androidUrl</code>, <code>previewTitle</code>, <code>previewDescription</code>,
+      <code>previewImageUrl</code>. The <a href="https://docs.{{ DOMAIN }}">API documentation</a>, under
+      "Create links", shows the format.
     </p>
 
     <h3 id="redirects">
@@ -153,12 +200,52 @@
     </pre>
 
     <h2 id="custom-domain">
-      Use your own domain for new links
+      Keep your domain and paths
     </h2>
     <p>
-      Use a different subdomain from your old links, for example <code>go.example.com</code>. If you
-      point the old domain at nvp.gg, its old paths return a "not found" page. Add the subdomain under
-      "Domains" in the dashboard, and follow the DNS steps there.
+      This needs a plan with custom domains. Create all the links first, and change the DNS record
+      last. After the DNS change, the old URLs do not work until the domain's certificate is ready, which
+      can take an hour, so choose a quiet time:
+    </p>
+    <ol>
+      <li>
+        Export your links. To test the import, use a file with a few rows and the default domain. Test
+        links count against your monthly limit.
+      </li>
+      <li>
+        A day before, lower the TTL of the domain's DNS record, so that the change spreads quickly.
+      </li>
+      <li>
+        Add the domain under "Domains" in the <a href="https://app.{{ DOMAIN }}">dashboard</a>. This
+        does not affect the old links.
+      </li>
+      <li>
+        Open the exported file on the <a href="#import">import page</a>, and select this domain. Correct
+        the rows that have problems, and import it. The dashboard shows a warning on these links until
+        the domain is set up. With the API, send the domain and the old paths, as shown below.
+      </li>
+      <li>
+        Within 7 days of when you added the domain, replace its DNS record with the CNAME record that the
+        dashboard shows. After 7 days without setup, another account can claim the domain.
+      </li>
+      <li>
+        Wait until the dashboard shows that the domain is ready, and open a few old links to check them.
+      </li>
+    </ol>
+    <pre>
+      {
+        "domain": "go.example.com",
+        "links": [{ "original": "https://example.com/spring-sale", "path": "spring" }]
+      }
+    </pre>
+    <p>
+      A path has 1 to 128 letters, digits, and <code>- _ . ~</code>. Capital and small letters are
+      different, the same as in Firebase. A few paths are reserved, such as <code>robots.txt</code>.
+      Each link also has a generated code, which works too.
+    </p>
+    <p>
+      A deleted link keeps its path for 31 days, so check the path before you create the link. Only
+      plans with link edits can change it later.
     </p>
   </main>
 @end

@@ -33,6 +33,7 @@ router
       // document) and only emits links whose named routes exist.
       router.get('links', [links, 'index']).as('link.index');
       router.post('links', [links, 'create']).as('link.store');
+      router.post('links/import', [links, 'import']);
       router.get('links/:id', [links, 'show']).as('link.show');
       router.patch('links/:id', [links, 'update']).as('link.update');
       router.delete('links/:id', [links, 'delete']).as('link.destroy');

@@ -82,6 +82,7 @@ module('Acceptance | create a link with a preview', function (hooks) {
       assert.deepEqual(attributes, {
         original: 'https://example.com/sale',
         domain: null,
+        path: null,
         iosUrl: null,
         androidUrl: null,
         previewTitle: 'Spring sale',
@@ -105,7 +106,7 @@ module('Acceptance | create a link with a preview', function (hooks) {
   test('a plan without social previews has no preview fields', async function (assert) {
     setup(false, (attributes) => {
       assert.step('create');
-      assert.deepEqual(attributes, { original: 'https://example.com/sale', domain: null, iosUrl: null, androidUrl: null });
+      assert.deepEqual(attributes, { original: 'https://example.com/sale', domain: null, path: null, iosUrl: null, androidUrl: null });
     });
 
     await visit('/aaaaaaaa/links');

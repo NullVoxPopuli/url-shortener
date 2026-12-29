@@ -3,7 +3,6 @@ import { DateTime } from 'luxon';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
 import type User from '#models/user';
-import CustomLink from '#models/custom_link';
 import CustomDomain from '#models/custom_domain';
 import { API_DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
@@ -148,8 +147,8 @@ test.group('Custom domains', (group) => {
       domain: 'creation.example.com',
     });
 
-    early.assertStatus(422);
-    assert.include(early.body().errors[0].detail, 'is not set up yet');
+    early.assertStatus(201);
+    assert.isFalse(early.body().data.attributes.isDomainReady);
 
     await CustomDomain.query()
       .where('hostname', 'creation.example.com')
@@ -165,6 +164,7 @@ test.group('Custom domains', (group) => {
     const attributes = response.body().data.attributes;
 
     assert.strictEqual(attributes.domain, 'creation.example.com');
+    assert.isTrue(attributes.isDomainReady);
     assert.ok(attributes.shortUrl.startsWith('https://creation.example.com/'));
   });
 
@@ -330,36 +330,6 @@ test.group('Custom domains', (group) => {
       .headers({ Accept: 'text/html', Host: 'nvp.local' })
       .redirects(0);
 
-    crossed.assertStatus(404);
-  });
-
-  test('custom link names are scoped by host', async ({ client }) => {
-    const { user, account } = await createNewAccount();
-
-    await overridePlan(account, 'essentials');
-    await addDomain(client, user, 'names.example.com');
-
-    const onCustom = await createLink(user, account, {
-      original: 'https://emberjs.com/custom',
-      domain: 'names.example.com',
-    });
-    const onDefault = await createLink(user, account, 'https://emberjs.com/default');
-
-    await CustomLink.createMany([
-      { name: 'docs', link_id: onCustom.id },
-      { name: 'docs', link_id: onDefault.id },
-      { name: 'private', link_id: onCustom.id },
-    ]);
-
-    const visit = (name: string, host: string) =>
-      client.get(`/${name}`).headers({ Accept: 'text/html', Host: host }).redirects(0);
-
-    const custom = await visit('docs', 'names.example.com');
-    const fallback = await visit('docs', 'nvp.local');
-    const crossed = await visit('private', 'nvp.local');
-
-    custom.assertHeader('location', 'https://emberjs.com/custom');
-    fallback.assertHeader('location', 'https://emberjs.com/default');
     crossed.assertStatus(404);
   });
 });

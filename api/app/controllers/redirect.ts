@@ -3,7 +3,6 @@ import Link from '#models/link';
 import LinkVisit from '#models/link_visit';
 import logger from '@adonisjs/core/services/logger';
 import type { HttpContext } from '@adonisjs/core/http';
-import { compressedUUID } from '@nullvoxpopuli/url-compression';
 import { DOMAIN } from '#start/env';
 import CustomLink from '#models/custom_link';
 import CustomDomain from '#models/custom_domain';
@@ -11,7 +10,7 @@ import { glimdownOwner } from '#consts';
 import { destinationFor } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
 import { hasPreview, isPreviewCrawler } from '#services/social_preview';
-import { isUUID } from '#utils/uuid';
+import { decodeUUID, isUUID } from '#utils/uuid';
 
 export default class LinksController {
   /**
@@ -28,28 +27,25 @@ export default class LinksController {
     }
 
     if (!link) {
-      let uuid: undefined | string;
+      let uuid = decodeUUID(id);
 
-      try {
-        uuid = compressedUUID.decode(id);
-      } catch (e) {
-        // Deliberately swallow error
-      }
-
-      // Text that is not one of our codes can still decode, to a malformed uuid
-      if (uuid && isUUID(uuid)) {
+      if (uuid) {
         link = await this.getBestResult(uuid, hostname);
       }
     }
 
-    if (!link) {
-      /**
-       * Two domains can use the same name
-       */
-      for (let custom of await CustomLink.query().where('name', id)) {
-        link = await this.getBestResult(custom.link_id, hostname);
+    if (!link && hostname) {
+      // A former account of the domain can still have the same name.
+      let named = await CustomLink.query()
+        .where({ domain: hostname, name: id })
+        .whereIn(
+          'account_id',
+          CustomDomain.query().select('account_id').where('hostname', hostname)
+        )
+        .first();
 
-        if (link) break;
+      if (named) {
+        link = await this.getBestResult(named.link_id, hostname);
       }
     }
 
@@ -75,13 +71,15 @@ export default class LinksController {
     response.header('cache-control', 'no-store');
 
     if (hasPreview(link) && isPreviewCrawler(request.header('user-agent'))) {
+      // For the short URL on the page.
+      await link.load('customLinks');
+
       return view.render('redirect/preview', { link });
     }
 
-    response
-      .redirect()
-      .status(302)
-      .toPath(destinationFor(link, request.header('user-agent')));
+    let destination = await destinationFor(link, request.header('user-agent'));
+
+    response.redirect().status(302).toPath(destination);
   }
 
   /**

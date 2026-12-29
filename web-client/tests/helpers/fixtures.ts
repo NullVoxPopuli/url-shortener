@@ -113,6 +113,8 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
   return {
     id: 'link-1',
     shortUrl: 'https://nvp.local/abc123',
+    domain: null,
+    path: null,
     original: 'https://example.com/a/very/long/path',
     iosUrl: null,
     androidUrl: null,
@@ -125,6 +127,7 @@ export function makeLink(overrides?: Partial<Record<keyof Link, unknown>>): Link
     previewImageUrl: null,
     deletedAt: null,
     isActive: true,
+    isDomainReady: true,
     canChange: true,
     ...overrides,
   } as unknown as Link;

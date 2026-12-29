@@ -73,6 +73,7 @@ module('Unit | data | requests', function (hooks) {
     assert.deepEqual(body.data.attributes, {
       original: 'https://example.com/a',
       domain: null,
+      path: null,
       iosUrl: null,
       androidUrl: null,
     });

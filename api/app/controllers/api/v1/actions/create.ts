@@ -1,5 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http';
-import { renderLink } from '#services/links';
+import { linkAttributes, renderLink } from '#services/links';
 import { isFreeDestination, parseDestination } from '#services/destination';
 import { parseDeviceDestination } from '#services/device_destinations';
 import { planForAccount } from '#services/plans';
@@ -11,7 +11,9 @@ import { quotaForAccount } from '#services/link_quota';
 import { maybeAuthenticateWithScope } from '#services/api_keys';
 import { hasPreview, parsePreview, setsPreview } from '#services/social_preview';
 import type { PreviewValues } from '#services/social_preview';
-import CustomDomain from '#models/custom_domain';
+import type { LinkExtras } from '#services/custom_paths';
+import { assertUsableDomain } from '#services/custom_domains';
+import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
 
 /**
  * The { json:api } entry point: unpacks the resource document, then
@@ -19,15 +21,27 @@ import CustomDomain from '#models/custom_domain';
  * createLinkFromValues directly with its flat form body).
  */
 export async function createLink(context: HttpContext) {
-  let input = await context.jsonApi.deserialize(Link);
+  let attributes = await linkAttributes(context);
 
   return createLinkFromValues(context, {
-    original: input.attributes.original ? String(input.attributes.original) : '',
-    domain: input.attributes.domain ? String(input.attributes.domain) : null,
-    iosUrl: input.attributes.iosUrl,
-    androidUrl: input.attributes.androidUrl,
-    preview: parsePreview(input.attributes),
+    original: attributes.original ? String(attributes.original) : '',
+    domain: attributes.domain ? String(attributes.domain) : null,
+    iosUrl: attributes.iosUrl,
+    androidUrl: attributes.androidUrl,
+    preview: parsePreview(attributes),
+    path: attributes.path,
   });
+}
+
+/**
+ * The checks on a new link that need no database.
+ */
+export function parseNewLink(values: { original: string; path?: unknown }) {
+  if (!values.original) {
+    throw unprocessable('Missing URL');
+  }
+
+  return { url: parseDestination(values.original), path: parsePath(values.path) };
 }
 
 export async function createLinkFromValues(
@@ -35,19 +49,14 @@ export async function createLinkFromValues(
   values: {
     original: string;
     domain?: string | null;
+    path?: unknown;
     iosUrl?: unknown;
     androidUrl?: unknown;
     preview?: PreviewValues;
   }
 ) {
   let { response } = context;
-  let originalUrl = values.original;
-
-  if (!originalUrl) {
-    throw unprocessable('Missing URL');
-  }
-
-  let parsed = parseDestination(originalUrl);
+  let { url: parsed, path } = parseNewLink(values);
   let iosUrl = parseDeviceDestination(values.iosUrl);
   let androidUrl = parseDeviceDestination(values.androidUrl);
   let hasDeviceDestinations = Boolean(iosUrl || androidUrl);
@@ -62,6 +71,8 @@ export async function createLinkFromValues(
      * from creating glimdown short-urls.
      */
     if (isFreeDestination(parsed) && !hasPreview(preview)) {
+      if (path) throw pathNeedsDomain();
+
       if (hasDeviceDestinations) {
         throw notAuthenticated(
           'Device destinations need an account with a plan that includes them.'
@@ -97,30 +108,14 @@ export async function createLinkFromValues(
     }
 
     if (requestedDomain) {
-      let owned = await CustomDomain.query()
-        .withScopes((scopes) => scopes.withStatus(customDomains))
-        .where('custom_domains.account_id', account.id)
-        .where('custom_domains.hostname', requestedDomain)
-        .first();
-
-      if (!owned) {
-        throw unprocessable(`${requestedDomain} is not one of your account's custom domains`);
-      }
-
-      if (!owned.$extras.is_active) {
-        throw paymentRequired(
-          'Payment required',
-          `${requestedDomain} is over your plan's custom domain limit`
-        );
-      }
-
-      if (!owned.verifiedAt) {
-        throw unprocessable(`${requestedDomain} is not set up yet. Check its setup under Domains.`);
-      }
+      await assertUsableDomain(account.id, requestedDomain, customDomains);
+    } else if (path) {
+      throw pathNeedsDomain();
     }
 
     let link = await createMeteredLink(user, account.id, parsed, {
       domain: requestedDomain,
+      path,
       iosUrl,
       androidUrl,
       preview,
@@ -130,7 +125,11 @@ export async function createLinkFromValues(
     return renderLink(context, link, { userId: user.id, domainLimit: customDomains });
   }
 
-  throw paymentRequired('Payment required', 'Monthly link limit reached');
+  throw linkLimitReached();
+}
+
+export function linkLimitReached() {
+  return paymentRequired('Payment required', 'Monthly link limit reached');
 }
 
 async function createUnmeteredLink(url: URL): Promise<Link> {
@@ -147,17 +146,15 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'> & { preview: PreviewValues }
+  { domain, preview, ...extras }: LinkExtras & { domain: string | null; preview: PreviewValues }
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
-  link.domain = options.domain;
-  link.iosUrl = options.iosUrl;
-  link.androidUrl = options.androidUrl;
-  link.merge(options.preview);
+  link.domain = domain;
+  link.merge(preview);
   link.owned_by = accountId;
   link.created_by = user.id;
-  await link.save();
+  await saveLink(link, extras);
 
   return link;
 }

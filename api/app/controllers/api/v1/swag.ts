@@ -58,9 +58,59 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Create links',
         description:
-          'Creates a short link on the account. Body is a { json:api } resource document: { "data": { "type": "link", "attributes": { "original": "https://...", "domain": "optional-custom-domain" } } }. Optional `iosUrl` and `androidUrl` attributes send iPhone and Android visitors to a different http or https URL, for example an App Store or Google Play page. Everyone else goes to `original`, and so do most iPads, because they identify as a Mac. These two need a plan that includes device destinations (402 otherwise). Optional `previewTitle`, `previewDescription`, and `previewImageUrl` (https) set the preview that apps show when the link is shared, and need a plan that includes social previews (402 otherwise). Accepts an API key with the `links:write` scope.',
+          'Creates a short link on the account. Body is a { json:api } resource document: { "data": { "type": "link", "attributes": { "original": "https://...", "domain": "optional-custom-domain", "path": "optional-custom-path" } } }. The custom `domain` does not need to be set up yet: until it is, the link has `isDomainReady: false` and its short URL does not work. `path` needs a custom `domain`, and replaces the generated code in `shortUrl`; the generated code works too. It is one case-sensitive segment of 1 to 128 letters, digits, and `- _ . ~` (422 otherwise). 409 when a link on that domain has the path already, which includes expired links and deleted links that can still be restored. Optional `iosUrl` and `androidUrl` attributes send iPhone and Android visitors to a different http or https URL, for example an App Store or Google Play page. Everyone else goes to `original`, and so do most iPads, because they identify as a Mac. These two need a plan that includes device destinations (402 otherwise). Optional `previewTitle`, `previewDescription`, and `previewImageUrl` (https) set the preview that apps show when the link is shared, and need a plan that includes social previews (402 otherwise). Accepts an API key with the `links:write` scope.',
         security: [{ apiKey: [] }],
         parameters: [accountParam, includeParam('ownedBy,createdBy')],
+      },
+    },
+    '/v1/links/import': {
+      post: {
+        summary: 'Create many links',
+        description:
+          'Creates up to 500 links in one request, for example from a CSV file. Body: { "domain": "optional-custom-domain", "links": [{ "original": "https://...", "path": "optional-custom-path" }] }, at most 1 MB. `original` and `path` have the same rules as in `POST /v1/links`. One bad row does not stop the others: `meta.results` has one result for each row, in the same order. A row that has the path and the destination of one of your links on that domain is `exists`, so you can safely send rows with a path again. Rows without a path always create new links. Each created link counts against the monthly limit, and rows over the limit get a 402 error. Accepts an API key with the `links:write` scope.',
+        security: [{ apiKey: [] }],
+        parameters: [accountParam],
+        responses: {
+          200: {
+            description: 'OK',
+            content: {
+              [mimeType]: {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    meta: { type: 'object' },
+                  },
+                  example: {
+                    meta: {
+                      results: [
+                        {
+                          status: 'created',
+                          id: 'link-uuid',
+                          shortUrl: 'https://go.example.com/spring',
+                        },
+                        {
+                          status: 'exists',
+                          id: 'link-uuid',
+                          shortUrl: 'https://go.example.com/summer',
+                        },
+                        {
+                          status: 'error',
+                          error: {
+                            status: '422',
+                            title: 'Unprocessable Content',
+                            detail: 'Cannot parse URL, check the URL',
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          401: componentSchemaRef('Unauthenticated'),
+          415: componentSchemaRef('UnsupportedMediaType'),
+        },
       },
     },
     '/v1/links/{id}': {
@@ -111,7 +161,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       patch: {
         summary: 'Edit link',
         description:
-          "Changes the link's destination (`original`), its destinations for iOS and Android (`iosUrl` and `androidUrl`, null to clear), its expiration (`expiresAt`, ISO 8601 or null to clear), and / or its social preview (`previewTitle` up to 200 characters, `previewDescription` up to 500, `previewImageUrl` https and up to 2048, each null to clear). Members can edit only the links they made, and admins can edit any link (403 otherwise). Each link's `canChange` attribute says whether the caller can edit and delete it. Accepts an API key with the `links:write` scope. Every request that changes something spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise). Setting `iosUrl` or `androidUrl` needs a plan that includes device destinations, and setting a preview field needs one that includes social previews (402 otherwise).",
+          "Changes the link's destination (`original`), its destinations for iOS and Android (`iosUrl` and `androidUrl`, null to clear), its expiration (`expiresAt`, ISO 8601 or null to clear), its social preview (`previewTitle` up to 200 characters, `previewDescription` up to 500, `previewImageUrl` https and up to 2048, each null to clear), and / or its custom path (`path`, or null to clear). The old path stops working. `path` has the same rules as in `POST /v1/links`. Members can edit only the links they made, and admins can edit any link (403 otherwise). Each link's `canChange` attribute says whether the caller can edit and delete it. Accepts an API key with the `links:write` scope. Every request that changes something spends one of the plan's monthly link edits (402 when none remain), and `expiresAt` needs a plan that includes link expiration (402 otherwise). Setting `iosUrl` or `androidUrl` needs a plan that includes device destinations, and setting a preview field needs one that includes social previews (402 otherwise).",
         security: [{ apiKey: [] }],
         parameters: [dynamicSegment('id'), accountParam, includeParam('ownedBy,createdBy')],
         responses: {
@@ -328,7 +378,7 @@ const V1: Omit<OpenAPIObject, 'info' | 'openapi'> = {
       post: {
         summary: 'Add a custom domain',
         description:
-          'Adds a custom domain for link creation (account admins only). Body is a { json:api } resource document: { "data": { "type": "custom-domain", "attributes": { "hostname": "links.example.com" } } }. Gated by the plan\'s domain limit (402 when full). Short links can be created with a "domain" property after the domain is verified. Another account can claim the hostname if it is still unverified after 7 days.',
+          'Adds a custom domain for link creation (account admins only). Body is a { json:api } resource document: { "data": { "type": "custom-domain", "attributes": { "hostname": "links.example.com" } } }. Gated by the plan\'s domain limit (402 when full). Links can be created with a "domain" property immediately, and work when the domain is verified. Another account can claim the hostname if it is still unverified after 7 days.',
         parameters: [accountParam],
       },
     },

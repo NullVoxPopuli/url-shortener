@@ -7,12 +7,16 @@ import {
   beforePaginate,
   belongsTo,
   column,
+  hasMany,
   scope,
 } from '@adonisjs/lucid/orm';
 import Account from './account.js';
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model';
-import type { BelongsTo } from '@adonisjs/lucid/types/relations';
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations';
 import CustomDomain from './custom_domain.js';
+import CustomLink from './custom_link.js';
+import LinkTarget from './link_target.js';
+import type { Target } from './link_target.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
@@ -35,14 +39,6 @@ export default class Link extends BaseModel {
 
   @column()
   declare original: string;
-
-  /** null = iOS visitors go to `original` */
-  @column()
-  declare iosUrl: string | null;
-
-  /** null = Android visitors go to `original` */
-  @column()
-  declare androidUrl: string | null;
 
   /**
    * null = the default short domain
@@ -91,6 +87,17 @@ export default class Link extends BaseModel {
   @belongsTo(() => User, { foreignKey: 'created_by' })
   declare createdBy: BelongsTo<typeof User>;
 
+  /** The names that the customer chose. The generated code always works too. */
+  @hasMany(() => CustomLink, {
+    foreignKey: 'link_id',
+    onQuery: (query) => query.orderBy('custom_links.id'),
+  })
+  declare customLinks: HasMany<typeof CustomLink>;
+
+  /** The destinations of devices that do not go to `original`. */
+  @hasMany(() => LinkTarget, { foreignKey: 'link_id' })
+  declare targets: HasMany<typeof LinkTarget>;
+
   static selfAssignPrimaryKey = true;
 
   @beforeCreate()
@@ -133,8 +140,34 @@ export default class Link extends BaseModel {
     return compressedUUID.encode(this.id);
   }
 
+  /**
+   * The link's custom path, or null for none. The API has one path per
+   * link for now. Needs `customLinks` to be loaded.
+   */
+  get path(): string | null {
+    return this.customLinks?.[0]?.name ?? null;
+  }
+
+  /** null = iOS visitors go to `original`. Needs `targets` to be loaded. */
+  get iosUrl() {
+    return this.urlOf('ios');
+  }
+
+  /** null = Android visitors go to `original`. Needs `targets` to be loaded. */
+  get androidUrl() {
+    return this.urlOf('android');
+  }
+
+  urlOf(target: Target): string | null {
+    return this.targets?.find((entry) => entry.target === target)?.url ?? null;
+  }
+
   get shortUrl() {
-    return `https://${this.domain ?? DOMAIN}/${this.encodedId}`;
+    return this.shortUrlFor(this.path);
+  }
+
+  shortUrlFor(path: string | null) {
+    return `https://${this.domain ?? DOMAIN}/${path ?? this.encodedId}`;
   }
 
   static visibleTo = scope((query, user: User) => {
@@ -146,21 +179,26 @@ export default class Link extends BaseModel {
    * `links.*` itself.
    *
    * Adds `$extras.domain_is_active`: false when the link's custom domain
-   * is past the plan's domain limit, or no longer exists. `domainLimit`
-   * is the plan's `customDomains`, where null means no limit.
+   * is past the plan's domain limit, or the link's account no longer has
+   * it. `domainLimit` is the plan's `customDomains`, where null means no
+   * limit. Also adds `$extras.domain_is_ready`: false until the domain's
+   * DNS and certificate are ready.
    */
   static withDomainStatus = scope((query, domainLimit: number | null) => {
-    if (domainLimit === null) {
-      query.select(query.client.raw('1 as domain_is_active'));
+    CustomDomain.joinRanked(query, 'links.domain', 'links.owned_by');
 
-      return;
-    }
+    let [isWithinLimit, bindings] =
+      domainLimit === null
+        ? ['ranked.hostname is not null', []]
+        : ['ranked.position <= ?', [domainLimit]];
 
-    CustomDomain.joinRanked(query, 'links.domain');
     query.select(
       query.client.raw(
-        'case when links.domain is null or ranked.position <= ? then 1 else 0 end as domain_is_active',
-        [domainLimit]
+        `case when links.domain is null or ${isWithinLimit} then 1 else 0 end as domain_is_active`,
+        bindings
+      ),
+      query.client.raw(
+        'case when links.domain is null or ranked.verified_at is not null then 1 else 0 end as domain_is_ready'
       )
     );
   });

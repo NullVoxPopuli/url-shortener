@@ -61,6 +61,7 @@ const SWAGGER_SCHEMAS = {
               shortUrl: 'string',
               iosUrl: 'string',
               androidUrl: 'string',
+              path: 'string',
               visits: 'integer',
               createdAt: 'date',
               updatedAt: 'date',

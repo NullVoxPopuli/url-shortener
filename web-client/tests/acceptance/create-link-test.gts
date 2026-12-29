@@ -71,6 +71,7 @@ module('Acceptance | create a link', function (hooks) {
       assert.deepEqual(sentAttributes, {
         original: 'https://example.com/',
         domain: null,
+        path: null,
         iosUrl: 'https://apps.apple.com/app/id1',
         androidUrl: null,
       });

@@ -40,6 +40,7 @@ export const SCHEMAS = [
     fields: [
       { kind: 'field', name: 'shortUrl' },
       { kind: 'field', name: 'domain' },
+      { kind: 'field', name: 'path' },
       { kind: 'field', name: 'original' },
       { kind: 'field', name: 'iosUrl' },
       { kind: 'field', name: 'androidUrl' },
@@ -52,6 +53,7 @@ export const SCHEMAS = [
       { kind: 'field', name: 'previewImageUrl' },
       { kind: 'field', name: 'deletedAt' },
       { kind: 'field', name: 'isActive' },
+      { kind: 'field', name: 'isDomainReady' },
       { kind: 'field', name: 'canChange' },
       {
         kind: 'belongsTo',
