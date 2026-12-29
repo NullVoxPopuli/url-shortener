@@ -1,40 +1,35 @@
 name: Deploy API
 
-# Run by hand: Actions -> Deploy API -> Run workflow
+# Waits for approval after CI passes on main: Actions -> Deploy API -> Review deployments
 on:
-  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
-  actions: read
   contents: read
-
-concurrency: deploy-api
 
 jobs:
   deploy_api:
     name: Deploy API
-    if: github.ref == 'refs/heads/main'
+    # A pull request from a fork can also come from a branch named main
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     timeout-minutes: 30
     runs-on: ubuntu-latest
+    # The approval rule and HEROKU_API_KEY are in this environment's settings
+    environment: production
     env:
       # Create one with: heroku authorizations:create -s write
       HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
     steps:
-      - name: Check that CI passed for this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          conclusion=$(gh run list --workflow ci.yml --event push --branch main --commit "$GITHUB_SHA" \
-            --limit 1 --json conclusion --jq '.[0].conclusion')
-          if [ "$conclusion" != success ]; then
-            echo "::error::CI has not passed for $GITHUB_SHA"
-            exit 1
-          fi
       - uses: actions/checkout@v4
         with:
+          # The commit that CI tested, which may no longer be the latest on main
+          ref: ${{ github.event.workflow_run.head_sha }}
           # Heroku needs the full history
           fetch-depth: 0
+      # Heroku refuses the push when a newer commit is already deployed
       - run: git push "https://heroku:$HEROKU_API_KEY@git.heroku.com/nvp-url-shortener.git" HEAD:refs/heads/main
       # The Procfile's release command runs the migrations.
       # If they fail, run `heroku releases:retry` or push a fix. Running this again does nothing.
