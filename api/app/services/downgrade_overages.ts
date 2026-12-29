@@ -62,9 +62,7 @@ async function deviceLinksThisMonth(account: Account) {
   const [row] = await Link.query()
     .where('owned_by', account.id)
     .where('created_at', '>=', periodStart.toSQL()!)
-    .where((group) => {
-      group.whereNotNull('ios_url').orWhereNotNull('android_url');
-    })
+    .has('targets')
     .count('* as total');
 
   return Number(row?.$extras.total ?? 0);

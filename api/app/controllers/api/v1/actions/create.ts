@@ -11,6 +11,7 @@ import { quotaForAccount } from '#services/link_quota';
 import { maybeAuthenticateWithScope } from '#services/api_keys';
 import { hasPreview, parsePreview, setsPreview } from '#services/social_preview';
 import type { PreviewValues } from '#services/social_preview';
+import type { LinkExtras } from '#services/custom_paths';
 import { assertUsableDomain } from '#services/custom_domains';
 import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
 
@@ -20,7 +21,7 @@ import { parsePath, pathNeedsDomain, saveLink } from '#services/custom_paths';
  * createLinkFromValues directly with its flat form body).
  */
 export async function createLink(context: HttpContext) {
-  let attributes: Record<string, unknown> = await linkAttributes(context);
+  let attributes = await linkAttributes(context);
 
   return createLinkFromValues(context, {
     original: attributes.original ? String(attributes.original) : '',
@@ -145,20 +146,15 @@ async function createMeteredLink(
   user: User,
   accountId: string,
   url: URL,
-  options: Pick<Link, 'domain' | 'iosUrl' | 'androidUrl'> & {
-    path: string | null;
-    preview: PreviewValues;
-  }
+  { domain, preview, ...extras }: LinkExtras & { domain: string | null; preview: PreviewValues }
 ): Promise<Link> {
   let link = new Link();
   link.original = url.toString();
-  link.domain = options.domain;
-  link.iosUrl = options.iosUrl;
-  link.androidUrl = options.androidUrl;
-  link.merge(options.preview);
+  link.domain = domain;
+  link.merge(preview);
   link.owned_by = accountId;
   link.created_by = user.id;
-  await saveLink(link, { path: options.path });
+  await saveLink(link, extras);
 
   return link;
 }

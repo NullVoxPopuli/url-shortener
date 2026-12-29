@@ -15,6 +15,8 @@ import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model';
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations';
 import CustomDomain from './custom_domain.js';
 import CustomLink from './custom_link.js';
+import LinkTarget from './link_target.js';
+import type { Target } from './link_target.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
@@ -37,14 +39,6 @@ export default class Link extends BaseModel {
 
   @column()
   declare original: string;
-
-  /** null = iOS visitors go to `original` */
-  @column()
-  declare iosUrl: string | null;
-
-  /** null = Android visitors go to `original` */
-  @column()
-  declare androidUrl: string | null;
 
   /**
    * null = the default short domain
@@ -100,6 +94,10 @@ export default class Link extends BaseModel {
   })
   declare customLinks: HasMany<typeof CustomLink>;
 
+  /** The destinations of devices that do not go to `original`. */
+  @hasMany(() => LinkTarget, { foreignKey: 'link_id' })
+  declare targets: HasMany<typeof LinkTarget>;
+
   static selfAssignPrimaryKey = true;
 
   @beforeCreate()
@@ -148,6 +146,20 @@ export default class Link extends BaseModel {
    */
   get path(): string | null {
     return this.customLinks?.[0]?.name ?? null;
+  }
+
+  /** null = iOS visitors go to `original`. Needs `targets` to be loaded. */
+  get iosUrl() {
+    return this.urlOf('ios');
+  }
+
+  /** null = Android visitors go to `original`. Needs `targets` to be loaded. */
+  get androidUrl() {
+    return this.urlOf('android');
+  }
+
+  urlOf(target: Target): string | null {
+    return this.targets?.find((entry) => entry.target === target)?.url ?? null;
   }
 
   get shortUrl() {

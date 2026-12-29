@@ -36,6 +36,7 @@ export async function updateLink(context: HttpContext) {
   let link = await Link.query()
     .select('links.*')
     .preload('customLinks')
+    .preload('targets')
     .withScopes((scopes) => scopes.withPermissions(user.id))
     .where('links.owned_by', account.id)
     .where('links.id', id)
@@ -79,8 +80,7 @@ export async function updateLink(context: HttpContext) {
 
   // After a downgrade, the URLs a link already has can stay or be cleared.
   let setsDeviceDestination =
-    (changes.iosUrl?.value && changes.iosUrl.value !== link.iosUrl) ||
-    (changes.androidUrl?.value && changes.androidUrl.value !== link.androidUrl);
+    newValue(changes.iosUrl, link.iosUrl) || newValue(changes.androidUrl, link.androidUrl);
 
   if (setsDeviceDestination && !quota.plan.deviceDestinations) {
     throw paymentRequired('Payment required', 'Device destinations are not included in your plan');
@@ -114,30 +114,31 @@ export async function updateLink(context: HttpContext) {
     link.original = changes.original.value;
   }
 
-  if (changes.iosUrl) {
-    link.iosUrl = changes.iosUrl.value;
-  }
-
-  if (changes.androidUrl) {
-    link.androidUrl = changes.androidUrl.value;
-  }
-
   if (changes.expiresAt) {
     link.expiresAt = changes.expiresAt.value as DateTime;
   }
 
   link.merge(preview);
 
-  let path = changes.path && changes.path.value !== link.path ? changes.path.value : undefined;
+  let extras = {
+    path: newValue(changes.path, link.path),
+    iosUrl: newValue(changes.iosUrl, link.iosUrl),
+    androidUrl: newValue(changes.androidUrl, link.androidUrl),
+  };
 
-  if (!link.$isDirty && path === undefined) {
+  if (!link.$isDirty && Object.values(extras).every((value) => value === undefined)) {
     // Same values as before: no edit is spent.
     return render();
   }
 
-  await saveLink(link, { path, edit });
+  await saveLink(link, { ...extras, edit });
 
   return render();
+}
+
+/** Undefined when the request does not change the saved value. */
+function newValue(change: { value: string | null } | null, saved: string | null) {
+  return change && change.value !== saved ? change.value : undefined;
 }
 
 /**

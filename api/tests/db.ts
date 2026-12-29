@@ -6,6 +6,7 @@ import Account from '#models/account';
 import User from '#models/user';
 import { faker } from '@faker-js/faker';
 import { saveLink } from '#services/custom_paths';
+import type { LinkExtras } from '#services/custom_paths';
 import Link from '#models/link';
 import AccountMembership from '#models/account_membership';
 
@@ -62,7 +63,7 @@ export async function createNewAccount(options?: {
   return { user, account };
 }
 
-export type LinkOptions = Partial<Omit<InstanceType<typeof Link>, 'path'>> & { path?: string };
+export type LinkOptions = Partial<Omit<InstanceType<typeof Link>, keyof LinkExtras>> & LinkExtras;
 
 export async function createLink(
   user: User,
@@ -75,7 +76,7 @@ export async function createLink(
     typeof urlOrOptions === 'string'
       ? { original: urlOrOptions }
       : urlOrOptions || ({} as LinkOptions);
-  let { path, ...columns } = options;
+  let { path, iosUrl, androidUrl, ...columns } = options;
 
   Object.assign(link, columns);
   link.original =
@@ -84,7 +85,7 @@ export async function createLink(
       : (faker.helpers.arrayElement(nonFreeURLs) ?? faker.internet.url());
   link.owned_by = account.id;
   link.created_by = user.id;
-  await saveLink(link, { path });
+  await saveLink(link, { path, iosUrl, androidUrl });
 
   return link;
 }

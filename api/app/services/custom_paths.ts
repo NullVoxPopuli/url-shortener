@@ -7,6 +7,7 @@ import type Link from '#models/link';
 import type LinkEdit from '#models/link_edit';
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import { conflict, unprocessable } from '#exceptions/api_errors';
+import { replaceTarget } from '#services/device_destinations';
 import { decodeUUID, isUUID } from '#utils/uuid';
 
 const FIELD = 'path';
@@ -50,23 +51,37 @@ export function pathNeedsDomain() {
 }
 
 /**
- * Saves the link, with its custom path and its edit when they are given.
+ * What a link has outside its own row. Undefined leaves the saved value,
+ * and null clears it.
+ */
+export interface LinkExtras {
+  path?: string | null;
+  iosUrl?: string | null;
+  androidUrl?: string | null;
+}
+
+/**
+ * Saves the link, with the extras and the edit when they are given.
  * The unique index decides who gets a path, so two requests at once
  * cannot both win.
  */
 export async function saveLink(
   link: Link,
-  { path, edit }: { path?: string | null; edit?: LinkEdit } = {}
+  { path, iosUrl, androidUrl, edit }: LinkExtras & { edit?: LinkEdit } = {}
 ) {
+  let hasExtras = [path, iosUrl, androidUrl].some((value) => value !== undefined);
+
   try {
     await db.transaction(async (trx) => {
-      // Also locks the link, so that two changes of its path take turns.
-      if (path !== undefined && link.$isPersisted) link.updatedAt = DateTime.now();
+      // Also locks the link, so that two changes of its extras take turns.
+      if (hasExtras && link.$isPersisted) link.updatedAt = DateTime.now();
 
       await link.useTransaction(trx).save();
       await edit?.useTransaction(trx).save();
 
       if (path !== undefined) await replacePath(link, path, trx);
+      if (iosUrl !== undefined) await replaceTarget(link, 'ios', iosUrl, trx);
+      if (androidUrl !== undefined) await replaceTarget(link, 'android', androidUrl, trx);
     });
   } catch (error) {
     if (path && isUniqueViolation(error)) {

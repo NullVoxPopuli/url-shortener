@@ -77,10 +77,9 @@ export default class LinksController {
       return view.render('redirect/preview', { link });
     }
 
-    response
-      .redirect()
-      .status(302)
-      .toPath(destinationFor(link, request.header('user-agent')));
+    let destination = await destinationFor(link, request.header('user-agent'));
+
+    response.redirect().status(302).toPath(destination);
   }
 
   /**

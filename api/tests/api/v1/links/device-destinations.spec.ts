@@ -6,6 +6,7 @@ import type User from '#models/user';
 import CustomDomain from '#models/custom_domain';
 import Link from '#models/link';
 import LinkEdit from '#models/link_edit';
+import LinkTarget from '#models/link_target';
 import LinkVisit from '#models/link_visit';
 import { API_DOMAIN, DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
@@ -181,8 +182,7 @@ test.group('PATCH /v1/links/:id [device destinations]', (group) => {
 
       response.assertStatus(402);
 
-      let unchanged = await Link.findOrFail(link.id);
-      assert.isNull(unchanged.iosUrl);
+      assert.isEmpty(await LinkTarget.query().where('link_id', link.id));
     });
   }
 });
@@ -210,6 +210,18 @@ test.group('GET /:link [device destinations]', () => {
     }
 
     assert.lengthOf(await LinkVisit.query().where('link_id', link.id), 4);
+  });
+
+  test('a device without its own destination goes to `original`', async ({ client }) => {
+    let { user, account } = await createNewAccount();
+    let iosOnly = await createLink(user, account, { original: ORIGINAL, iosUrl: IOS });
+    let androidOnly = await createLink(user, account, { original: ORIGINAL, androidUrl: ANDROID });
+
+    let onAndroid = await follow(client, iosOnly.encodedId, USER_AGENTS.android);
+    let onIphone = await follow(client, androidOnly.encodedId, USER_AGENTS.iphone);
+
+    onAndroid.assertHeader('location', ORIGINAL);
+    onIphone.assertHeader('location', ORIGINAL);
   });
 
   test('they keep working after a downgrade', async ({ client }) => {
