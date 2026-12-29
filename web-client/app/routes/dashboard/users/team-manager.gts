@@ -100,41 +100,43 @@ export default class TeamManager extends Component<Signature> {
           </:error>
 
           <:content as |doc|>
-            <table class="team-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Joined</th>
-                  {{#if @isAdmin}}
-                    <th scope="col">Actions</th>
-                  {{/if}}
-                </tr>
-              </thead>
-              <tbody>
-                {{#each doc.data as |membership|}}
+            <div class="table-scroll">
+              <table class="team-table">
+                <thead>
                   <tr>
-                    <td>{{membership.user.name}}</td>
-                    <td>{{membership.role}}</td>
-                    <td>{{formatDate membership.createdAt}}</td>
+                    <th scope="col">Name</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Joined</th>
                     {{#if @isAdmin}}
-                      <td>
-                        {{#if (isRemovable membership)}}
-                          <InlineConfirmButton
-                            @variant="danger"
-                            @tooltip="This member loses access to the account"
-                            @disabled={{if this.isWorking "Working..."}}
-                            @onConfirm={{fn this.remove membership}}
-                          >
-                            Remove
-                          </InlineConfirmButton>
-                        {{/if}}
-                      </td>
+                      <th scope="col">Actions</th>
                     {{/if}}
                   </tr>
-                {{/each}}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {{#each doc.data as |membership|}}
+                    <tr>
+                      <td>{{membership.user.name}}</td>
+                      <td>{{membership.role}}</td>
+                      <td>{{formatDate membership.createdAt}}</td>
+                      {{#if @isAdmin}}
+                        <td>
+                          {{#if (isRemovable membership)}}
+                            <InlineConfirmButton
+                              @variant="danger"
+                              @tooltip="This member loses access to the account"
+                              @disabled={{if this.isWorking "Working..."}}
+                              @onConfirm={{fn this.remove membership}}
+                            >
+                              Remove
+                            </InlineConfirmButton>
+                          {{/if}}
+                        </td>
+                      {{/if}}
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
           </:content>
         </Request>
       </section>
@@ -204,6 +206,7 @@ export default class TeamManager extends Component<Signature> {
     <style scoped>
       .page-shell {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-4);
       }
 

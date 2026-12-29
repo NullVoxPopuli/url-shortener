@@ -65,6 +65,7 @@ const Dashboard: TOC<Signature> = <template>
   <style scoped>
     .dashboard-shell {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--gap-4);
     }
 
@@ -80,7 +81,7 @@ const Dashboard: TOC<Signature> = <template>
 
     @media (max-width: 600px) {
       .dashboard-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
