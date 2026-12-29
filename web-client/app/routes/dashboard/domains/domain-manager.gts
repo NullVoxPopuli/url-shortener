@@ -28,8 +28,16 @@ function unverified(domains: CustomDomain[]) {
   return domains.filter((domain) => !domain.isVerified);
 }
 
-function verified(domains: CustomDomain[]) {
-  return domains.filter((domain) => domain.isVerified);
+/**
+ * This app deploys apart from the api. An api from before app links leaves
+ * the lists out, and cannot save them.
+ */
+function supportsApps(domain: CustomDomain) {
+  return Boolean(domain.iosAppIds && domain.androidApps);
+}
+
+function withAppLinks(domains: CustomDomain[]) {
+  return domains.filter((domain) => domain.isVerified && supportsApps(domain));
 }
 
 const AUTO_CHECK_EVERY = 30_000;
@@ -213,7 +221,7 @@ export default class DomainManager extends Component<Signature> {
 
                 <Request @request={{@billing}} @autorefresh="invalid">
                   <:content as |billingDoc|>
-                    {{#each (verified doc.data) as |domain|}}
+                    {{#each (withAppLinks doc.data) as |domain|}}
                       <AppLinksForm
                         @domain={{domain}}
                         @billing={{billingDoc.data}}
