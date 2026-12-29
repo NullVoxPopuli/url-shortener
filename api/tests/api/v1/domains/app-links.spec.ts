@@ -6,7 +6,9 @@ import type Account from '#models/account';
 import AccountMembership from '#models/account_membership';
 import CustomDomain from '#models/custom_domain';
 import type User from '#models/user';
+import { overagesFor } from '#services/downgrade_overages';
 import { overridePlan } from '#services/plan_override';
+import { PLANS } from '#services/plans';
 import { API_DOMAIN, DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
 import { setup } from '#tests/helpers';
@@ -297,23 +299,85 @@ test.group('Custom domains | app links | files', (group) => {
     }
   });
 
-  test('a downgrade keeps the files, except over the domain limit', async ({ client }) => {
+  test('404 for a domain over the plan limit', async ({ client }) => {
     const { account } = await proAccount();
-    const hostnames = ['one', 'two', 'three'].map((name) => `${name}.${account.id}.example.com`);
+    const hostnames = ['a', 'b', 'c', 'd'].map((name) => `${name}.${account.id}.example.com`);
 
     for (const hostname of hostnames) {
       await createDomain(account, { hostname, iosAppIds: [IOS_APP_ID] });
     }
 
-    await overridePlan(account, 'essentials');
+    const third = await getFile(client, APPLE, hostnames[2]);
+    const fourth = await getFile(client, APPLE, hostnames[3]);
 
-    const [one, two, three] = await Promise.all(
-      hostnames.map((hostname) => getFile(client, APPLE, hostname))
-    );
+    third.assertStatus(200);
+    fourth.assertStatus(404);
+  });
 
-    one.assertStatus(200);
-    two.assertStatus(200);
-    three.assertStatus(404);
+  test('404 on a plan without app links, until an upgrade', async ({ client }) => {
+    const { account } = await proAccount();
+    const { hostname } = await createDomain(account, {
+      iosAppIds: [IOS_APP_ID],
+      androidApps: [ANDROID_APP],
+    });
+
+    for (const plan of ['essentials', 'base'] as const) {
+      await overridePlan(account, plan);
+
+      for (const path of [APPLE, ANDROID]) {
+        const response = await getFile(client, path, hostname);
+
+        response.assertStatus(404);
+        response.assertHeader('cache-control', 'no-store');
+      }
+    }
+
+    await overridePlan(account, 'pro');
+
+    const response = await getFile(client, APPLE, hostname);
+
+    response.assertStatus(200);
+  });
+
+  test('stops when the subscription ends or the paid time runs out', async ({ client }) => {
+    const [, essentials, pro] = PLANS;
+    const now = Math.floor(Date.now() / 1000);
+    const { account } = await createNewAccount({
+      account: {
+        stripeCustomerId: 'cus_app_links',
+        stripeSubscriptionStatus: 'active',
+        stripePriceId: pro.prices.month.id,
+      },
+    });
+    const { hostname } = await createDomain(account, { iosAppIds: [IOS_APP_ID] });
+    const assertFile = async (status: number, changes: Partial<InstanceType<typeof Account>>) => {
+      await account.merge(changes).save();
+
+      const response = await getFile(client, APPLE, hostname);
+
+      response.assertStatus(status);
+    };
+
+    await assertFile(200, {});
+    await assertFile(404, { stripeSubscriptionStatus: 'canceled' });
+
+    // A downgrade from Pro to Essentials keeps Pro until the paid time ends.
+    await assertFile(200, {
+      stripeSubscriptionStatus: 'active',
+      stripePriceId: essentials.prices.month.id,
+      stripeDowngradedFromPriceId: pro.prices.month.id,
+      stripeDowngradedUntil: now + 1000,
+    });
+
+    const overages = await overagesFor(account, essentials);
+
+    assert.deepInclude(overages, { resource: 'appDomains', used: 1, limit: 0 });
+
+    const onPro = await overagesFor(account, pro);
+
+    assert.isEmpty(onPro.filter((overage) => overage.resource === 'appDomains'));
+
+    await assertFile(404, { stripeDowngradedUntil: now - 1 });
   });
 
   test('an app can read the destination, which counts the visit', async ({ client }) => {
