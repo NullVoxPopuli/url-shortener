@@ -35,25 +35,17 @@ export default class LinksController {
     }
 
     if (!link && hostname) {
-      // A former account's links can still have the same path.
-      let named = await Link.query()
-        .where({ domain: hostname, path: id })
-        .whereIn('owned_by', CustomDomain.query().select('account_id').where('hostname', hostname))
+      // A former account of the domain can still have the same name.
+      let named = await CustomLink.query()
+        .where({ domain: hostname, name: id })
+        .whereIn(
+          'account_id',
+          CustomDomain.query().select('account_id').where('hostname', hostname)
+        )
         .first();
 
       if (named) {
-        link = await this.getBestResult(named.id, hostname);
-      }
-    }
-
-    if (!link) {
-      /**
-       * Names from before links had a path. Two domains can use the same name
-       */
-      for (let custom of await CustomLink.query().where('name', id)) {
-        link = await this.getBestResult(custom.link_id, hostname);
-
-        if (link) break;
+        link = await this.getBestResult(named.link_id, hostname);
       }
     }
 
@@ -79,6 +71,9 @@ export default class LinksController {
     response.header('cache-control', 'no-store');
 
     if (hasPreview(link) && isPreviewCrawler(request.header('user-agent'))) {
+      // For the short URL on the page.
+      await link.load('customLinks');
+
       return view.render('redirect/preview', { link });
     }
 

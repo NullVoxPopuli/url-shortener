@@ -9,7 +9,7 @@ import { editQuotaForAccount } from '#services/link_quota';
 import { authenticateWithScope } from '#services/api_keys';
 import { parseDestination } from '#services/destination';
 import { parseDeviceDestination } from '#services/device_destinations';
-import { renderLink } from '#services/links';
+import { linkAttributes, renderLink } from '#services/links';
 import { parsePreview, setsPreview } from '#services/social_preview';
 import { planForAccount } from '#services/plans';
 import { isUUID } from '#utils/uuid';
@@ -35,6 +35,7 @@ export async function updateLink(context: HttpContext) {
   // Scoped to the caller's account, so someone else's link 404s like a missing id.
   let link = await Link.query()
     .select('links.*')
+    .preload('customLinks')
     .withScopes((scopes) => scopes.withPermissions(user.id))
     .where('links.owned_by', account.id)
     .where('links.id', id)
@@ -51,10 +52,10 @@ export async function updateLink(context: HttpContext) {
   let { customDomains } = await planForAccount(account);
   let render = () => renderLink(context, link, { userId: user.id, domainLimit: customDomains });
 
-  let input = await context.jsonApi.deserialize(Link, { expectedId: id });
-  let changes = parseChanges(input.attributes);
+  let attributes = await linkAttributes(context, { expectedId: id });
+  let changes = parseChanges(attributes);
 
-  let preview = parsePreview(input.attributes);
+  let preview = parsePreview(attributes);
 
   if (Object.values(changes).every((change) => !change) && Object.keys(preview).length === 0) {
     // Nothing to change: no edit is spent.
@@ -127,16 +128,14 @@ export async function updateLink(context: HttpContext) {
 
   link.merge(preview);
 
-  if (changes.path) {
-    link.path = changes.path.value;
-  }
+  let path = changes.path && changes.path.value !== link.path ? changes.path.value : undefined;
 
-  if (!link.$isDirty) {
+  if (!link.$isDirty && path === undefined) {
     // Same values as before: no edit is spent.
     return render();
   }
 
-  await saveLink(link, edit);
+  await saveLink(link, { path, edit });
 
   return render();
 }

@@ -7,6 +7,7 @@ import LinkVisit from '#models/link_visit';
 import { overridePlan } from '#services/plan_override';
 import { DOMAIN } from '#start/env';
 import { createLink, createNewAccount } from '#tests/db';
+import type { LinkOptions } from '#tests/db';
 
 const CRAWLER = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36';
@@ -26,7 +27,7 @@ const get = (client: ApiClient, link: Link, userAgent: string) =>
     .headers({ Accept: 'text/html', Host: DOMAIN, 'User-Agent': userAgent })
     .redirects(0);
 
-async function linkWith(options: Partial<Link>) {
+async function linkWith(options: LinkOptions) {
   let { user, account } = await createNewAccount();
 
   return createLink(user, account, options);

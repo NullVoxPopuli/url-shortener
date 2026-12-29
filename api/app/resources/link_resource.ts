@@ -18,7 +18,6 @@ export default class LinkResource extends JsonApiResource<Link> {
     return {
       ...this.pick([
         'domain',
-        'path',
         'original',
         'iosUrl',
         'androidUrl',
@@ -31,6 +30,8 @@ export default class LinkResource extends JsonApiResource<Link> {
         'previewImageUrl',
         'deletedAt',
       ]),
+      /** From `customLinks`, which `linksQuery` loads. */
+      path: this.resource.path,
       shortUrl: this.resource.shortUrl,
       /** Loaded by the `withDomainStatus` scope, which `linksQuery` applies. */
       isActive: Boolean(this.resource.$extras.domain_is_active),

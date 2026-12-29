@@ -7,12 +7,14 @@ import {
   beforePaginate,
   belongsTo,
   column,
+  hasMany,
   scope,
 } from '@adonisjs/lucid/orm';
 import Account from './account.js';
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model';
-import type { BelongsTo } from '@adonisjs/lucid/types/relations';
+import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations';
 import CustomDomain from './custom_domain.js';
+import CustomLink from './custom_link.js';
 import User from './user.js';
 import { randomUUID } from 'node:crypto';
 import { compressedUUID } from '@nullvoxpopuli/url-compression';
@@ -63,14 +65,6 @@ export default class Link extends BaseModel {
   @column()
   declare previewImageUrl: string | null;
 
-  /**
-   * A path that the customer chose, unique among the account's links on
-   * the custom domain. Only the links of the domain's account redirect.
-   * null = only the generated code. The code always works.
-   */
-  @column()
-  declare path: string | null;
-
   @column()
   declare visits: number;
 
@@ -98,6 +92,13 @@ export default class Link extends BaseModel {
 
   @belongsTo(() => User, { foreignKey: 'created_by' })
   declare createdBy: BelongsTo<typeof User>;
+
+  /** The names that the customer chose. The generated code always works too. */
+  @hasMany(() => CustomLink, {
+    foreignKey: 'link_id',
+    onQuery: (query) => query.orderBy('custom_links.id'),
+  })
+  declare customLinks: HasMany<typeof CustomLink>;
 
   static selfAssignPrimaryKey = true;
 
@@ -141,8 +142,20 @@ export default class Link extends BaseModel {
     return compressedUUID.encode(this.id);
   }
 
+  /**
+   * The link's custom path, or null for none. The API has one path per
+   * link for now. Needs `customLinks` to be loaded.
+   */
+  get path(): string | null {
+    return this.customLinks?.[0]?.name ?? null;
+  }
+
   get shortUrl() {
-    return `https://${this.domain ?? DOMAIN}/${this.path ?? this.encodedId}`;
+    return this.shortUrlFor(this.path);
+  }
+
+  shortUrlFor(path: string | null) {
+    return `https://${this.domain ?? DOMAIN}/${path ?? this.encodedId}`;
   }
 
   static visibleTo = scope((query, user: User) => {

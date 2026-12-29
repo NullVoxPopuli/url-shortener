@@ -148,47 +148,49 @@ export default class DomainManager extends Component<Signature> {
 
           <:content as |doc|>
             {{#if doc.data.length}}
-              <table class="domain-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Hostname</th>
-                    <th scope="col">Added</th>
-                    <th scope="col">Status</th>
-                    {{#if @isAdmin}}
-                      <th scope="col">Actions</th>
-                    {{/if}}
-                  </tr>
-                </thead>
-                <tbody>
-                  {{#each doc.data as |domain|}}
+              <div class="table-scroll">
+                <table class="domain-table">
+                  <thead>
                     <tr>
-                      <td><code>{{domain.hostname}}</code></td>
-                      <td>{{formatDate domain.createdAt}}</td>
-                      <td>
-                        {{#if (not domain.isActive)}}
-                          <Badge @variant="danger">Inactive</Badge>
-                        {{else if domain.isVerified}}
-                          Active
-                        {{else}}
-                          Setup needed
-                        {{/if}}
-                      </td>
+                      <th scope="col">Hostname</th>
+                      <th scope="col">Added</th>
+                      <th scope="col">Status</th>
                       {{#if @isAdmin}}
-                        <td>
-                          <InlineConfirmButton
-                            @variant="danger"
-                            @tooltip="Links on this domain stop resolving"
-                            @disabled={{if this.isWorking "Working..."}}
-                            @onConfirm={{fn this.remove domain}}
-                          >
-                            Remove
-                          </InlineConfirmButton>
-                        </td>
+                        <th scope="col">Actions</th>
                       {{/if}}
                     </tr>
-                  {{/each}}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {{#each doc.data as |domain|}}
+                      <tr>
+                        <td><code>{{domain.hostname}}</code></td>
+                        <td>{{formatDate domain.createdAt}}</td>
+                        <td>
+                          {{#if (not domain.isActive)}}
+                            <Badge @variant="danger">Inactive</Badge>
+                          {{else if domain.isVerified}}
+                            Active
+                          {{else}}
+                            Setup needed
+                          {{/if}}
+                        </td>
+                        {{#if @isAdmin}}
+                          <td>
+                            <InlineConfirmButton
+                              @variant="danger"
+                              @tooltip="Links on this domain stop resolving"
+                              @disabled={{if this.isWorking "Working..."}}
+                              @onConfirm={{fn this.remove domain}}
+                            >
+                              Remove
+                            </InlineConfirmButton>
+                          </td>
+                        {{/if}}
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
 
               {{#if (hasInactive doc.data)}}
                 <p class="warning" data-test-inactive-domains>
@@ -253,6 +255,7 @@ export default class DomainManager extends Component<Signature> {
     <style scoped>
       .page-shell {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-4);
       }
 

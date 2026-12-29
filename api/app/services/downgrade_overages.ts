@@ -13,6 +13,7 @@ export type OverageResource =
   | 'deviceLinks'
   | 'previewLinks'
   | 'customDomains'
+  | 'appDomains'
   | 'apiKeys'
   | 'teammates';
 
@@ -32,6 +33,7 @@ export interface PlanLimits {
   linkExpiration: boolean;
   deviceDestinations: boolean;
   socialPreviews: boolean;
+  appLinks: boolean;
   customDomains: number | null;
   apiKeys: number | null;
   teammates: number | null;
@@ -87,17 +89,33 @@ async function previewLinksThisMonth(account: Account) {
   return Number(row?.$extras.total ?? 0);
 }
 
+/**
+ * Custom domains with links that open the customer's app.
+ */
+async function appDomains(account: Account) {
+  const [row] = await CustomDomain.query()
+    .where('account_id', account.id)
+    .where((group) => {
+      group.whereNotNull('ios_app_ids').orWhereNotNull('android_apps');
+    })
+    .count('* as total');
+
+  return Number(row?.$extras.total ?? 0);
+}
+
 export async function overagesFor(account: Account, plan: PlanLimits): Promise<Overage[]> {
-  const [links, edits, expiring, device, previews, keys, team, domains] = await Promise.all([
-    quotaForAccount(account),
-    editQuotaForAccount(account),
-    expiringLinksThisMonth(account),
-    deviceLinksThisMonth(account),
-    previewLinksThisMonth(account),
-    apiKeyCapacity(account),
-    teamCapacity(account),
-    CustomDomain.query().where('account_id', account.id).count('* as total'),
-  ]);
+  const [links, edits, expiring, device, previews, keys, team, domains, withApps] =
+    await Promise.all([
+      quotaForAccount(account),
+      editQuotaForAccount(account),
+      expiringLinksThisMonth(account),
+      deviceLinksThisMonth(account),
+      previewLinksThisMonth(account),
+      apiKeyCapacity(account),
+      teamCapacity(account),
+      CustomDomain.query().where('account_id', account.id).count('* as total'),
+      appDomains(account),
+    ]);
   const domainCount = Number(domains[0]?.$extras.total ?? 0);
 
   const candidates: Array<{ resource: OverageResource; used: number; limit: number | null }> = [
@@ -107,6 +125,7 @@ export async function overagesFor(account: Account, plan: PlanLimits): Promise<O
     { resource: 'deviceLinks', used: device, limit: plan.deviceDestinations ? null : 0 },
     { resource: 'previewLinks', used: previews, limit: plan.socialPreviews ? null : 0 },
     { resource: 'customDomains', used: domainCount, limit: plan.customDomains },
+    { resource: 'appDomains', used: withApps, limit: plan.appLinks ? null : 0 },
     { resource: 'apiKeys', used: keys.used, limit: plan.apiKeys },
     { resource: 'teammates', used: team.teammates, limit: plan.teammates },
   ];

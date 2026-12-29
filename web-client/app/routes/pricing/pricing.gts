@@ -463,6 +463,17 @@ export default class Pricing extends Component<Signature> {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
+
+      @media (max-width: 480px) {
+        .plans,
+        .free-plan {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .free-plan {
+          justify-items: start;
+        }
+      }
     </style>
   </template>
 }
