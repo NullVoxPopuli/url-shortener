@@ -23,55 +23,57 @@ interface Signature {
 
 const ApiKeyTable: TOC<Signature> = <template>
   {{#if @keys.length}}
-    <table class="key-table">
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Scopes</th>
-          <th scope="col">Created</th>
-          <th scope="col">Last used</th>
-          <th scope="col">Expires</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {{#each @keys as |key|}}
+    <div class="table-scroll">
+      <table class="key-table">
+        <thead>
           <tr>
-            <td>{{key.name}}</td>
-            <td><code>{{scopeList key}}</code></td>
-            <td>{{formatDate key.createdAt}}</td>
-            <td>
-              {{#if key.lastUsedAt}}
-                {{formatDate key.lastUsedAt}}
-              {{else}}
-                <span class="muted">Never</span>
-              {{/if}}
-            </td>
-            <td>
-              {{#if key.expiresAt}}
-                {{#if (isExpired key)}}
-                  <span class="warning">Expired {{formatDate key.expiresAt}}</span>
-                {{else}}
-                  {{formatDate key.expiresAt}}
-                {{/if}}
-              {{else}}
-                <span class="muted">Never</span>
-              {{/if}}
-            </td>
-            <td>
-              <InlineConfirmButton
-                @variant="danger"
-                @tooltip="Anything that uses this key stops working immediately"
-                @disabled={{if @isWorking "Working..."}}
-                @onConfirm={{fn @onRevoke key}}
-              >
-                Revoke
-              </InlineConfirmButton>
-            </td>
+            <th scope="col">Name</th>
+            <th scope="col">Scopes</th>
+            <th scope="col">Created</th>
+            <th scope="col">Last used</th>
+            <th scope="col">Expires</th>
+            <th scope="col">Actions</th>
           </tr>
-        {{/each}}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {{#each @keys as |key|}}
+            <tr>
+              <td>{{key.name}}</td>
+              <td><code>{{scopeList key}}</code></td>
+              <td>{{formatDate key.createdAt}}</td>
+              <td>
+                {{#if key.lastUsedAt}}
+                  {{formatDate key.lastUsedAt}}
+                {{else}}
+                  <span class="muted">Never</span>
+                {{/if}}
+              </td>
+              <td>
+                {{#if key.expiresAt}}
+                  {{#if (isExpired key)}}
+                    <span class="warning">Expired {{formatDate key.expiresAt}}</span>
+                  {{else}}
+                    {{formatDate key.expiresAt}}
+                  {{/if}}
+                {{else}}
+                  <span class="muted">Never</span>
+                {{/if}}
+              </td>
+              <td>
+                <InlineConfirmButton
+                  @variant="danger"
+                  @tooltip="Anything that uses this key stops working immediately"
+                  @disabled={{if @isWorking "Working..."}}
+                  @onConfirm={{fn @onRevoke key}}
+                >
+                  Revoke
+                </InlineConfirmButton>
+              </td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
   {{else}}
     <p class="muted">No API keys yet. Create one to use the links API from scripts, CI, or
       other tools — see the API documentation for the endpoints.</p>

@@ -76,6 +76,7 @@ export class NewAccount extends Component {
     <style scoped>
       .page-shell {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-4);
       }
 

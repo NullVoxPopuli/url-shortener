@@ -300,6 +300,7 @@ export default class LinkManager extends Component<Signature> {
     <style scoped>
       .page-shell {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: var(--gap-4);
       }
 
@@ -341,7 +342,12 @@ export default class LinkManager extends Component<Signature> {
         flex: 1;
       }
 
+      .create-form label {
+        min-width: 0;
+      }
+
       .create-form select {
+        max-width: 100%;
         height: 100%;
         padding: 0.5rem 1rem;
         border-radius: var(--radius);
