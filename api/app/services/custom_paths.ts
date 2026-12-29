@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
+import { DateTime } from 'luxon';
 import app from '@adonisjs/core/services/app';
 import db from '@adonisjs/lucid/services/db';
 import CustomLink from '#models/custom_link';
-import Link from '#models/link';
+import type Link from '#models/link';
 import type LinkEdit from '#models/link_edit';
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database';
 import { conflict, unprocessable } from '#exceptions/api_errors';
 import { decodeUUID, isUUID } from '#utils/uuid';
 
@@ -48,51 +50,53 @@ export function pathNeedsDomain() {
 }
 
 /**
- * Saves the link, and its edit when there is one. The unique index
- * decides who gets a path, so two requests at once cannot both win.
+ * Saves the link, with its custom path and its edit when they are given.
+ * The unique index decides who gets a path, so two requests at once
+ * cannot both win.
  */
-export async function saveLink(link: Link, edit?: LinkEdit) {
-  if (link.path && link.$dirty.path) await refuseLegacyName(link);
-
+export async function saveLink(
+  link: Link,
+  { path, edit }: { path?: string | null; edit?: LinkEdit } = {}
+) {
   try {
     await db.transaction(async (trx) => {
+      // Also locks the link, so that two changes of its path take turns.
+      if (path !== undefined && link.$isPersisted) link.updatedAt = DateTime.now();
+
       await link.useTransaction(trx).save();
       await edit?.useTransaction(trx).save();
+
+      if (path !== undefined) await replacePath(link, path, trx);
     });
   } catch (error) {
-    if (link.path && isUniqueViolation(error)) {
-      let holder = await Link.query()
-        .withScopes((scopes) => scopes.withDeleted())
-        .where({ domain: link.domain, path: link.path })
+    if (path && isUniqueViolation(error)) {
+      let holder = await CustomLink.query()
+        .where({ domain: link.domain, name: path, account_id: link.owned_by })
+        .preload('link', (query) => query.withScopes((scopes) => scopes.withDeleted()))
         .first();
 
-      if (holder) throw pathTaken(link, holder);
+      if (holder) throw pathTaken(holder);
     }
 
     throw error;
   }
 }
 
-/**
- * Names in `custom_links` are older than `links.path`. Nothing adds new
- * ones, so a check before the save is enough.
- */
-async function refuseLegacyName(link: Link) {
-  let names = await CustomLink.query()
-    .where('name', link.path!)
-    .whereHas('link', (query) => query.where('domain', link.domain!));
+async function replacePath(link: Link, path: string | null, trx: TransactionClientContract) {
+  await CustomLink.query({ client: trx }).where('link_id', link.id).delete();
 
-  if (names.some((name) => name.link_id !== link.id)) throw pathTaken(link);
+  if (path) {
+    await CustomLink.create(
+      { link_id: link.id, domain: link.domain!, account_id: link.owned_by, name: path },
+      { client: trx }
+    );
+  }
 }
 
-function pathTaken(link: Link, holder?: Link) {
-  let url = `${link.domain}/${link.path}`;
+function pathTaken({ domain, name, link }: CustomLink) {
+  let url = `${domain}/${name}`;
 
-  if (holder && holder.owned_by !== link.owned_by) {
-    return conflict(`${url} is used by a link in another account`, FIELD);
-  }
-
-  if (holder?.deletedAt) {
+  if (link.deletedAt) {
     return conflict(
       `${url} belongs to a deleted link until 31 days after its deletion. Restore that link, or choose another path.`,
       FIELD
