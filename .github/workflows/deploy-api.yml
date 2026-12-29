@@ -1,0 +1,81 @@
+name: Deploy API
+
+# Run by hand: Actions -> Deploy API -> Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy-api
+
+jobs:
+  deploy_api:
+    name: Deploy API
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    env:
+      APP_URL: https://api.heroku.com/apps/nvp-url-shortener
+    steps:
+      - uses: actions/checkout@v4
+      # This doesn't use `git push heroku`, because a push can't retry
+      # after a failed migration: Heroku already has the commit.
+      - name: Build and release on Heroku
+        env:
+          # Create one with: heroku authorizations:create -s write
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: |
+          if [ -z "$HEROKU_API_KEY" ]; then
+            echo "::error::Add the HEROKU_API_KEY repository secret"
+            exit 1
+          fi
+
+          heroku() {
+            curl --silent --show-error --fail \
+              --header "Accept: application/vnd.heroku+json; version=3" \
+              --header "Authorization: Bearer $HEROKU_API_KEY" \
+              --header "Content-Type: application/json" \
+              "$@"
+          }
+
+          # Prints the build or release once it is no longer pending
+          finished() {
+            local json
+            while true; do
+              json=$(heroku --retry 3 "$1") || return 1
+              if [ "$(jq -r .status <<< "$json")" != pending ]; then break; fi
+              sleep 5
+            done
+            echo "$json"
+          }
+
+          git archive --format=tar.gz --output="$RUNNER_TEMP/source.tgz" HEAD
+          source=$(heroku --request POST "$APP_URL/sources")
+          curl --silent --show-error --fail-with-body --header "Content-Type:" \
+            --upload-file "$RUNNER_TEMP/source.tgz" \
+            "$(jq -r .source_blob.put_url <<< "$source")"
+
+          body=$(jq --arg version "$GITHUB_SHA" \
+            '{ source_blob: { url: .source_blob.get_url, version: $version } }' <<< "$source")
+          build=$(heroku --request POST --data "$body" "$APP_URL/builds")
+
+          # The log can disconnect early, so the status decides the outcome
+          curl --silent --no-buffer "$(jq -r .output_stream_url <<< "$build")" | tr -d '\0' || true
+
+          build=$(finished "$APP_URL/builds/$(jq -r .id <<< "$build")")
+          if [ "$(jq -r .status <<< "$build")" != succeeded ]; then
+            echo "::error::The build failed, so the previous version is still running"
+            exit 1
+          fi
+
+          # The Procfile's release command runs the migrations
+          release_id=$(jq -er .release.id <<< "$build")
+          release=$(finished "$APP_URL/releases/$release_id")
+          log=$(jq -r '.output_stream_url // empty' <<< "$release")
+          if [ -n "$log" ]; then curl --silent "$log" | tr -d '\0' || true; fi
+          if [ "$(jq -r .status <<< "$release")" != succeeded ]; then
+            echo "::error::The release failed, so the previous version is still running"
+            exit 1
+          fi
+          echo "Released v$(jq -r .version <<< "$release")"
