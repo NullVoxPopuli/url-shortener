@@ -40,6 +40,10 @@
       </form>
 
       <em>5.3×10<sup>36</sup>&nbsp;(5.3 undecillion) Possible Links</em>
+
+      @if ($slots.apps)
+        {{{ await $slots.apps() }}}
+      @endif
     </div>
 
     @if ($slots.success)
