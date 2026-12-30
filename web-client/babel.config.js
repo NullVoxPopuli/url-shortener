@@ -5,7 +5,7 @@ import { setConfig } from '@warp-drive/build-config';
 const macros = buildMacros({
   configure(config) {
     setConfig(config, {
-      // http://app.nvp.local is not a secure context, so browsers leave out crypto.randomUUID
+      // http://links.nvp.local is not a secure context, so browsers leave out crypto.randomUUID
       polyfillUUID: true,
     });
   },

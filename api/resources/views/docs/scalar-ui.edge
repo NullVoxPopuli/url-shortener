@@ -21,7 +21,7 @@
     <script>
       const configuration = {
         spec: {
-          url: "/swagger"
+          url: "/docs/swagger"
         },
         // We don't need a proxy because we're on the same domain as the API
         proxyUrl: "",
@@ -30,14 +30,14 @@
           description: "API Documentation (and OpenAPI/Swagger) for the nvp.gg URL shortener -- a google/firebase dynamic links alternative",
           ogDescription: "API Documentation for the nvp.gg URL shortener.",
           ogTitle: "API Documentation for the nvp.gg URL shortener",
-          ogImage: "/android-chrome-512x512.png",
-          twitterCard: "/android-chrome-512x512.png"
+          ogImage: "{{AUTH_ORIGIN}}/android-chrome-512x512.png",
+          twitterCard: "{{AUTH_ORIGIN}}/android-chrome-512x512.png"
         },
         theme: "purple",
         hideModels: true,
         // The rules for each field of a request are in the schema
         expandAllSchemaProperties: true,
-        favicon: "/favicon.ico",
+        favicon: "{{AUTH_ORIGIN}}/favicon.ico",
         servers: [ {
           url: "https://api.{{DOMAIN}}"
         } ],

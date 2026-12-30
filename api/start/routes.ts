@@ -6,7 +6,8 @@
 | The routes file is used for defining the HTTP routes.
 |
 */
-import { AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { AUTH_ORIGIN, DOCS_URL, DOMAIN } from '#start/env';
+import app from '@adonisjs/core/services/app';
 import router from '@adonisjs/core/services/router';
 
 function version(name: string, callback: () => unknown) {
@@ -164,18 +165,32 @@ router
   })
   .domain(new URL(AUTH_ORIGIN).hostname);
 
+/**
+ * The docs are public at links.<domain>/docs. The web client's host
+ * forwards that path here: web-client/functions/docs/[[path]].js
+ */
 router
-  .group(async () => {
-    router.get('/swagger', ({ response }) => {
-      return response.redirect('/swagger.json');
-    });
-
+  .group(() => {
+    router.get('/swagger', ({ response }) => response.download(app.publicPath('swagger.json')));
     router.get('/privacy', ({ view }) => view.render('docs/privacy'));
     router.get('/terms', ({ view }) => view.render('docs/terms'));
     router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
     router.get('/app-links', ({ view }) => view.render('docs/app-links'));
     router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
   })
+  .prefix('/docs')
+  .domain(`api.${DOMAIN}`);
+
+/**
+ * The former address of the docs. Published links still use it.
+ */
+router
+  .get('/:page?', ({ params, response }) =>
+    response
+      .redirect()
+      .status(301)
+      .toPath(params.page ? `${DOCS_URL}/${params.page}` : DOCS_URL)
+  )
   .domain(`docs.${DOMAIN}`);
 
 /**

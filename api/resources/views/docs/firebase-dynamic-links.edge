@@ -45,7 +45,7 @@
     </ul>
     <p>
       On a custom domain, links can open your app when it is installed. See
-      <a href="/app-links">Open links in your app</a>. If you need links that continue after an
+      <a href="/docs/app-links">Open links in your app</a>. If you need links that continue after an
       app is installed, use a deep link provider.
     </p>
 
@@ -56,7 +56,7 @@
       On the Pro and Vast plans, a link can have its own destination for iOS and for Android. Each one
       can be any web address, such as an App Store or Google Play page. A store page opens even when
       the visitor already has the app, except on a custom domain with
-      <a href="/app-links">links that open your app</a>. Desktop visitors, and devices without their own destination, go
+      <a href="/docs/app-links">links that open your app</a>. Desktop visitors, and devices without their own destination, go
       to the main destination.
     </p>
     <p>
@@ -102,7 +102,7 @@
       </li>
       <li>
         Choose a plan with enough links per month for your export. See the
-        <a href="https://app.{{ DOMAIN }}/pricing">pricing page</a>. To use the API, choose a plan that includes API keys.
+        <a href="https://links.{{ DOMAIN }}/pricing">pricing page</a>. To use the API, choose a plan that includes API keys.
       </li>
       <li>
         If the links have social previews, or iOS and Android destinations, create them one at a time
@@ -130,7 +130,7 @@
       Import a CSV file
     </h3>
     <p>
-      In the <a href="https://app.{{ DOMAIN }}">dashboard</a>, open "Links", and then "Import a CSV
+      In the <a href="https://links.{{ DOMAIN }}">dashboard</a>, open "Links", and then "Import a CSV
       file". Every plan includes the import, and each new link counts against your monthly limit.
       Nothing is created before you check the preview.
     </p>
@@ -174,7 +174,7 @@
       For device destinations and social previews, send one link at a time to
       <code>https://api.{{ DOMAIN }}/v1/links</code>, with any of these attributes: <code>iosUrl</code>,
       <code>androidUrl</code>, <code>previewTitle</code>, <code>previewDescription</code>,
-      <code>previewImageUrl</code>. The <a href="https://docs.{{ DOMAIN }}">API documentation</a>, under
+      <code>previewImageUrl</code>. The <a href="https://links.{{ DOMAIN }}/docs">API documentation</a>, under
       "Create links", shows the format.
     </p>
 
@@ -216,7 +216,7 @@
         A day before, lower the TTL of the domain's DNS record, so that the change spreads quickly.
       </li>
       <li>
-        Add the domain under "Domains" in the <a href="https://app.{{ DOMAIN }}">dashboard</a>. This
+        Add the domain under "Domains" in the <a href="https://links.{{ DOMAIN }}">dashboard</a>. This
         does not affect the old links.
       </li>
       <li>

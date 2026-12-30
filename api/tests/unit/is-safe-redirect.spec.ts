@@ -18,8 +18,8 @@ test.group('isSafeRedirect', () => {
 
   test('allows our own domain and subdomains', () => {
     assert.isTrue(isSafeRedirect(`https://${DOMAIN}/billing`));
-    assert.isTrue(isSafeRedirect(`https://app.${DOMAIN}/billing`));
-    assert.isTrue(isSafeRedirect(`https://app.${DOMAIN}:5002/billing`));
+    assert.isTrue(isSafeRedirect(`https://links.${DOMAIN}/billing`));
+    assert.isTrue(isSafeRedirect(`https://links.${DOMAIN}:5002/billing`));
   });
 
   test('rejects other domains', () => {

@@ -2,10 +2,10 @@ import { ExternalLink } from 'ember-primitives/components/external-link';
 
 import config from '#config';
 
-const docsOrigin = config.docsOrigin;
-const privacyUrl = docsOrigin + '/privacy';
-const termsUrl = docsOrigin + '/terms';
-const migrationGuideUrl = docsOrigin + '/firebase-dynamic-links';
+const docsUrl = config.docsUrl;
+const privacyUrl = docsUrl + '/privacy';
+const termsUrl = docsUrl + '/terms';
+const migrationGuideUrl = docsUrl + '/firebase-dynamic-links';
 const githubUrl = 'https://github.com/NullVoxPopuli/';
 const discordUrl = 'http://discord.gg/cTvtmJhFNY';
 const twitterUrl = 'https://x.com/nullvoxpopuli';
@@ -53,7 +53,7 @@ export const Footer = <template>
     </div>
 
     <div class="legal-links">
-      <a href={{docsOrigin}}>API Documentation</a>
+      <a href={{docsUrl}}>API Documentation</a>
       <span aria-hidden="true">|</span>
       <a href={{privacyUrl}}>Privacy Policy</a>
       <span aria-hidden="true">|</span>

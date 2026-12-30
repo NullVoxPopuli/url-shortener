@@ -190,7 +190,7 @@ export function invitation() {
       createdAt: LATER,
       expiresAt: '2026-12-22T16:45:00.000+00:00',
       acceptedAt: null,
-      acceptUrl: `https://app.nvp.gg/join/${INVITATION_TOKEN}`,
+      acceptUrl: `https://links.nvp.gg/join/${INVITATION_TOKEN}`,
     },
     relationships: {
       account: relationship({

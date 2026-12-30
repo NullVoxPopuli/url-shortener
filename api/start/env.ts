@@ -86,7 +86,8 @@ export const HOST = env.get('HOST');
 export const DOMAIN = env.get('DOMAIN');
 export const isPG = env.get('DB_CONNECTION') === 'postgres';
 const isProd = env.get('NODE_ENV') === 'production';
-export const APP_ORIGIN = isProd ? `https://app.${DOMAIN}` : `http://app.${DOMAIN}`;
+export const APP_ORIGIN = isProd ? `https://links.${DOMAIN}` : `http://links.${DOMAIN}`;
+export const DOCS_URL = `${APP_ORIGIN}/docs`;
 export const API_ORIGIN = isProd ? `https://api.${DOMAIN}` : `http://api.${DOMAIN}`;
 export const AUTH_ORIGIN = isProd ? `https://${DOMAIN}` : `http://${DOMAIN}`;
 

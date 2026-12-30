@@ -5,7 +5,7 @@ import config from '#config';
 
 import type CurrentUserService from '#services/current-user';
 
-const docsOrigin = config.docsOrigin;
+const docsUrl = config.docsUrl;
 
 interface Signature {
   Args: {
@@ -29,7 +29,7 @@ export default class HeaderLinks extends Component<Signature> {
         <span aria-hidden="true">|</span>
       {{/if}}
     {{/unless}}
-    <a href={{docsOrigin}}>API Documentation</a>
+    <a href={{docsUrl}}>API Documentation</a>
     <span aria-hidden="true">|</span>
     <a href="/pricing">Pricing</a>
   </template>
