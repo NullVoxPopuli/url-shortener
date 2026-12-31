@@ -20,13 +20,13 @@ const INCLUDED = [
     type: 'account',
     id: ACCOUNT,
     attributes: { name: 'someone', isInternal: false },
-    relationships: { admin: belongsTo('user', USER, `/v1/accounts/${ACCOUNT}/admin`) },
+    relationships: { admin: belongsTo('user', USER, `/api/v1/accounts/${ACCOUNT}/admin`) },
   },
   {
     type: 'user',
     id: USER,
     attributes: { name: 'someone' },
-    relationships: { account: belongsTo('account', ACCOUNT, `/v1/users/${USER}/account`) },
+    relationships: { account: belongsTo('account', ACCOUNT, `/api/v1/users/${USER}/account`) },
   },
 ];
 
@@ -42,8 +42,8 @@ function linkResource(path: string) {
     id,
     attributes,
     relationships: {
-      ownedBy: belongsTo('account', ACCOUNT, `/v1/links/${id}/ownedBy`),
-      createdBy: belongsTo('user', USER, `/v1/links/${id}/createdBy`),
+      ownedBy: belongsTo('account', ACCOUNT, `/api/v1/links/${id}/ownedBy`),
+      createdBy: belongsTo('user', USER, `/api/v1/links/${id}/createdBy`),
     },
   };
 }
@@ -99,12 +99,12 @@ module('Acceptance | custom path', function (hooks) {
         },
       },
     }));
-    respond('GET /v1/billing/status', () => {
+    respond('GET /api/v1/billing/status', () => {
       const { id, ...attributes } = makeBilling({ planKey: 'pro', linkEditsPerMonth: 50 });
 
       return { body: { data: { type: 'billing-status', id, attributes } } };
     });
-    respond('GET /v1/domains', () => {
+    respond('GET /api/v1/domains', () => {
       const { id, ...attributes } = makeDomain({ hostname: 'go.example.com' });
 
       return {
@@ -114,18 +114,18 @@ module('Acceptance | custom path', function (hooks) {
               type: 'custom-domain',
               id,
               attributes,
-              relationships: { account: belongsTo('account', ACCOUNT, `/v1/domains/${id}/account`) },
+              relationships: { account: belongsTo('account', ACCOUNT, `/api/v1/domains/${id}/account`) },
             },
           ],
           included: INCLUDED,
         },
       };
     });
-    respond('GET /v1/links', () => ({
+    respond('GET /api/v1/links', () => ({
       body: saved ? { data: [linkResource(saved)], included: INCLUDED } : { data: [] },
     }));
-    respond('POST /v1/links', save);
-    respond('PATCH /v1/links/link-1', save);
+    respond('POST /api/v1/links', save);
+    respond('PATCH /api/v1/links/link-1', save);
 
     await visit('/aaaaaaaa/links');
     assert.dom('input[name="path"]').doesNotExist('the default domain has no custom paths');

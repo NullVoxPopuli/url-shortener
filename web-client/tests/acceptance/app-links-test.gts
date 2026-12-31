@@ -26,7 +26,7 @@ module('Acceptance | app links', function (hooks) {
       relationships: {
         account: {
           data: { type: 'account', id: ACCOUNT },
-          links: { related: `/v1/domains/${id}/account` },
+          links: { related: `/api/v1/domains/${id}/account` },
         },
       },
     };
@@ -40,7 +40,7 @@ module('Acceptance | app links', function (hooks) {
       relationships: {
         admin: {
           data: { type: 'user', id: 'u' },
-          links: { related: `/v1/accounts/${ACCOUNT}/admin` },
+          links: { related: `/api/v1/accounts/${ACCOUNT}/admin` },
         },
       },
     },
@@ -51,7 +51,7 @@ module('Acceptance | app links', function (hooks) {
       relationships: {
         account: {
           data: { type: 'account', id: ACCOUNT },
-          links: { related: '/v1/users/u/account' },
+          links: { related: '/api/v1/users/u/account' },
         },
       },
     },
@@ -80,11 +80,11 @@ module('Acceptance | app links', function (hooks) {
         },
       },
     }));
-    respond('GET /v1/billing/status', () => ({
+    respond('GET /api/v1/billing/status', () => ({
       body: { data: { type: 'billing-status', id: billingId, attributes: billing } },
     }));
-    respond('GET /v1/domains', () => ({ body: { data: [resource(domain)], included } }));
-    respond('PATCH /v1/domains/7', (sent) => {
+    respond('GET /api/v1/domains', () => ({ body: { data: [resource(domain)], included } }));
+    respond('PATCH /api/v1/domains/7', (sent) => {
       const { attributes } = (sent as { data: { attributes: DomainApps } }).data;
 
       options.onSave?.(attributes);
@@ -160,7 +160,7 @@ module('Acceptance | app links', function (hooks) {
 
   test('shows why the apps were not saved', async function (assert) {
     setupPage({ domain: makeDomain({ isVerified: true }), appLinks: true });
-    respond('PATCH /v1/domains/7', () => ({
+    respond('PATCH /api/v1/domains/7', () => ({
       status: 422,
       body: { errors: [{ status: '422', detail: '"nope" is not a valid iOS app ID' }] },
     }));

@@ -2,7 +2,7 @@ interface Config {
   environment: 'development' | 'production';
   locationType: 'history' | 'hash' | 'none' | 'auto';
   rootURL: string;
-  apiOrigin: string;
+  apiUrl: string;
   docsUrl: string;
   authOrigin: string;
   EmberENV?: Record<string, unknown>;
@@ -14,7 +14,7 @@ const ENV: Config = {
   rootURL: '/',
   locationType: 'history',
   authOrigin: import.meta.env.DEV ? 'http://nvp.local' : 'https://nvp.gg',
-  apiOrigin: import.meta.env.DEV ? 'http://api.nvp.local' : 'https://api.nvp.gg',
+  apiUrl: import.meta.env.DEV ? 'http://links.nvp.local/api' : 'https://links.nvp.gg/api',
   docsUrl: '/docs',
   EmberENV: {},
   APP: {},

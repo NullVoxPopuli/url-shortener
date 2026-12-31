@@ -78,6 +78,12 @@ const env = await Env.create(new URL('../', import.meta.url), {
   CUSTOM_DOMAINS_HEROKU_TOKEN: Env.schema.string.optionalWhen(
     process.env.NODE_ENV !== 'production'
   ),
+
+  /**
+   * Proves that a request came through web-client/functions/api, which
+   * has the same secret. Create one with: openssl rand -hex 32
+   */
+  PROXY_SECRET: Env.schema.string.optionalWhen(process.env.NODE_ENV !== 'production'),
 });
 
 export default env;

@@ -230,7 +230,7 @@ ${NEEDS_KEY('links:read')}`,
                   type: 'link',
                   id: LINK_ID,
                   attributes: { visits: 12, shortUrl: 'https://nvp.gg/PwyaUn0eS4acL1qOHXtsQA' },
-                  links: { self: `/v1/links/${LINK_ID}` },
+                  links: { self: `/api/v1/links/${LINK_ID}` },
                 },
               ],
               { query: 'fields%5Blink%5D=shortUrl%2Cvisits&' }

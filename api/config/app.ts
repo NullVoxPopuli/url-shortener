@@ -1,7 +1,8 @@
 import app from '@adonisjs/core/services/app';
+import { safeEqual } from '@adonisjs/core/helpers';
 import { defineConfig } from '@adonisjs/core/http';
 
-import { DOMAIN } from '#start/env';
+import env, { DOMAIN } from '#start/env';
 import { isCloudflare } from '#utils/cloudflare';
 
 /**
@@ -24,6 +25,19 @@ export const http = defineConfig({
    * is checked. Otherwise, a visitor could send a fake one.
    */
   trustProxy: (address, distance) => distance === 0 || (distance === 1 && isCloudflare(address)),
+
+  /**
+   * Requests to links.<domain> come from a Cloudflare Worker, so
+   * `X-Forwarded-For` can have the address of the Worker instead of the
+   * visitor. Anyone can run a Worker, so only ours can name the visitor.
+   */
+  getIp: (request) => {
+    const secret = env.get('PROXY_SECRET');
+    const visitor = request.header('X-Visitor-IP');
+    const isOurs = secret && safeEqual(request.header('X-Proxy-Secret') ?? '', secret);
+
+    return isOurs && visitor ? visitor : request.ips().at(-1)!;
+  },
 
   /**
    * Enabling async local storage will let you access HTTP context

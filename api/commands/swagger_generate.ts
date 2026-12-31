@@ -147,7 +147,7 @@ function generate() {
     },
     servers: [
       {
-        url: 'https://api.nvp.gg',
+        url: 'https://links.nvp.gg/api',
         description: 'The API endpoint for nvp.gg',
       },
     ],

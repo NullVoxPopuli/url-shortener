@@ -168,11 +168,11 @@
         --header 'Accept: application/vnd.api+json' \
         --header 'Authorization: Bearer nvp_...' \
         --data '{ "links": [{ "original": "https://example.com/spring-sale" }] }' \
-        https://api.{{ DOMAIN }}/v1/links/import
+        https://links.{{ DOMAIN }}/api/v1/links/import
     </pre>
     <p>
       For device destinations and social previews, send one link at a time to
-      <code>https://api.{{ DOMAIN }}/v1/links</code>, with any of these attributes: <code>iosUrl</code>,
+      <code>https://links.{{ DOMAIN }}/api/v1/links</code>, with any of these attributes: <code>iosUrl</code>,
       <code>androidUrl</code>, <code>previewTitle</code>, <code>previewDescription</code>,
       <code>previewImageUrl</code>. The <a href="https://links.{{ DOMAIN }}/docs">API documentation</a>, under
       "Create links", shows the format.

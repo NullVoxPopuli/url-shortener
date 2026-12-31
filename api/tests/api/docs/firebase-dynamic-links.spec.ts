@@ -13,7 +13,7 @@ test.group('GET docs Firebase migration guide', () => {
     response.assertTextIncludes('Different destinations for iOS, Android, and desktop');
     response.assertTextIncludes('Apps cache previews');
     response.assertTextIncludes('<code>previewTitle</code>');
-    response.assertTextIncludes(`https://api.${DOMAIN}/v1/links/import`);
+    response.assertTextIncludes(`https://links.${DOMAIN}/api/v1/links/import`);
     response.assertTextIncludes('Import a CSV file');
     response.assertTextIncludes('Keep your domain and paths');
     assert.notInclude(response.text(), 'a path that you choose');

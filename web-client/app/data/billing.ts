@@ -8,7 +8,7 @@ import type { BillingInterval } from '#app/data/types';
  * so these are plain fetches rather than store requests.
  */
 async function redirectToStripe(path: string, body?: string) {
-  const response = await fetch(`${config.apiOrigin}${path}`, {
+  const response = await fetch(`${config.apiUrl}${path}`, {
     method: 'POST',
     credentials: 'include',
     headers: {

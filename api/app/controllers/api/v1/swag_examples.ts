@@ -34,12 +34,12 @@ function relationship({ type, id, links }: Relation) {
 
 /** A successful response. `self` is the path of the request. */
 export function document(data: unknown, self: string, rest: Attributes = {}) {
-  return { jsonapi: { version: '1.1' }, data, ...rest, links: { self: `/v1${self}` } };
+  return { jsonapi: { version: '1.1' }, data, ...rest, links: { self: `/api/v1${self}` } };
 }
 
 /** Only the routes that `start/routes.ts` names in the standard way put URLs in the link. */
 export function link(attributes: Attributes = {}, { hasUrls = true } = {}) {
-  let self = `/v1/links/${LINK_ID}`;
+  let self = `/api/v1/links/${LINK_ID}`;
   let urls = (name: string) =>
     hasUrls ? { self: `${self}/relationships/${name}`, related: `${self}/${name}` } : undefined;
 
@@ -93,7 +93,7 @@ export const socialPreview = {
 
 /** One page of links, with the URLs of the other pages. */
 export function linkPage(data: unknown[], { query = '', size = 20, lastPage = 1, rest = {} } = {}) {
-  let page = (number: number) => `/v1/links?${query}page%5Bnumber%5D=${number}`;
+  let page = (number: number) => `/api/v1/links?${query}page%5Bnumber%5D=${number}`;
 
   return {
     jsonapi: { version: '1.1' },
@@ -133,10 +133,10 @@ export function account({ id = ACCOUNT_ID, name = 'Acme' } = {}) {
       admin: relationship({
         type: 'user',
         id: USER_ID,
-        links: { related: `/v1/accounts/${id}/admin` },
+        links: { related: `/api/v1/accounts/${id}/admin` },
       }),
     },
-    links: { self: `/v1/accounts/${id}` },
+    links: { self: `/api/v1/accounts/${id}` },
   };
 }
 
@@ -151,10 +151,10 @@ export function user() {
       account: relationship({
         type: 'account',
         id: ACCOUNT_ID,
-        links: { related: `/v1/users/${USER_ID}/account` },
+        links: { related: `/api/v1/users/${USER_ID}/account` },
       }),
     },
-    links: { self: `/v1/users/${USER_ID}` },
+    links: { self: `/api/v1/users/${USER_ID}` },
   };
 }
 
@@ -169,12 +169,12 @@ export function membership(role: 'admin' | 'member') {
       account: relationship({
         type: 'account',
         id: ACCOUNT_ID,
-        links: { related: `/v1/memberships/${id}/account` },
+        links: { related: `/api/v1/memberships/${id}/account` },
       }),
       user: relationship({
         type: 'user',
         id: role === 'admin' ? USER_ID : TEAMMATE_ID,
-        links: { related: `/v1/memberships/${id}/user` },
+        links: { related: `/api/v1/memberships/${id}/user` },
       }),
     },
   };
@@ -196,7 +196,7 @@ export function invitation() {
       account: relationship({
         type: 'account',
         id: ACCOUNT_ID,
-        links: { related: '/v1/invitations/5/account' },
+        links: { related: '/api/v1/invitations/5/account' },
       }),
     },
   };
@@ -236,7 +236,7 @@ export function domain(attributes: Attributes = {}, { id = '7', hasUrls = true }
       account: relationship({
         type: 'account',
         id: ACCOUNT_ID,
-        links: hasUrls ? { related: `/v1/domains/${id}/account` } : undefined,
+        links: hasUrls ? { related: `/api/v1/domains/${id}/account` } : undefined,
       }),
     },
   };
