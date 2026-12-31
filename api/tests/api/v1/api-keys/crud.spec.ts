@@ -17,14 +17,14 @@ const jsonHeaders = {
 
 const listKeys = (client: ApiClient, user: User) =>
   client
-    .get(`http://${API_DOMAIN}/v1/api-keys`)
+    .get(`http://${API_DOMAIN}/api/v1/api-keys`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);
 
 const createKey = (client: ApiClient, user: User, body: Record<string, unknown>) =>
   client
-    .post(`http://${API_DOMAIN}/v1/api-keys`)
+    .post(`http://${API_DOMAIN}/api/v1/api-keys`)
     .json(body)
     .headers(jsonHeaders)
     .withGuard('web')
@@ -32,7 +32,7 @@ const createKey = (client: ApiClient, user: User, body: Record<string, unknown>)
 
 const revokeKey = (client: ApiClient, user: User, id: string) =>
   client
-    .delete(`http://${API_DOMAIN}/v1/api-keys/${id}`)
+    .delete(`http://${API_DOMAIN}/api/v1/api-keys/${id}`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);
@@ -213,7 +213,7 @@ test.group('API keys: management', (group) => {
   });
 
   test('management requires a session', async ({ client }) => {
-    const response = await client.get(`http://${API_DOMAIN}/v1/api-keys`).headers(jsonHeaders);
+    const response = await client.get(`http://${API_DOMAIN}/api/v1/api-keys`).headers(jsonHeaders);
 
     response.assertStatus(401);
   });
@@ -238,14 +238,14 @@ test.group('API keys: bearer authentication', (group) => {
     const token = await makeKey(client, user, ['links:read']);
 
     const listed = await client
-      .get(`http://${API_DOMAIN}/v1/links`)
+      .get(`http://${API_DOMAIN}/api/v1/links`)
       .headers(jsonHeaders)
       .bearerToken(token);
 
     listed.assertStatus(200);
 
     const created = await client
-      .post(`http://${API_DOMAIN}/v1/links`)
+      .post(`http://${API_DOMAIN}/api/v1/links`)
       .json(linkDoc({ originalUrl: 'https://emberjs.com' }))
       .headers(jsonHeaders)
       .bearerToken(token);
@@ -261,7 +261,7 @@ test.group('API keys: bearer authentication', (group) => {
     const token = await makeKey(client, user, ['links:write']);
 
     const created = await client
-      .post(`http://${API_DOMAIN}/v1/links`)
+      .post(`http://${API_DOMAIN}/api/v1/links`)
       .json(linkDoc({ originalUrl: 'https://emberjs.com' }))
       .headers(jsonHeaders)
       .bearerToken(token);
@@ -269,7 +269,7 @@ test.group('API keys: bearer authentication', (group) => {
     created.assertStatus(201);
 
     const deleted = await client
-      .delete(`http://${API_DOMAIN}/v1/links/${created.body().data.id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/links/${created.body().data.id}`)
       .headers(jsonHeaders)
       .bearerToken(token);
 
@@ -282,7 +282,7 @@ test.group('API keys: bearer authentication', (group) => {
     await overridePlan(account, 'essentials');
 
     const garbage = await client
-      .get(`http://${API_DOMAIN}/v1/links`)
+      .get(`http://${API_DOMAIN}/api/v1/links`)
       .headers(jsonHeaders)
       .bearerToken('nvp_notarealkey');
 
@@ -294,7 +294,7 @@ test.group('API keys: bearer authentication', (group) => {
     await revokeKey(client, user, created.body().data.id);
 
     const revoked = await client
-      .get(`http://${API_DOMAIN}/v1/links`)
+      .get(`http://${API_DOMAIN}/api/v1/links`)
       .headers(jsonHeaders)
       .bearerToken(token);
 
@@ -310,14 +310,14 @@ test.group('API keys: bearer authentication', (group) => {
     const token = await makeKey(client, user, ['links:read']);
 
     const crossAccount = await client
-      .get(`http://${API_DOMAIN}/v1/links?accountId=${other.account.id}`)
+      .get(`http://${API_DOMAIN}/api/v1/links?accountId=${other.account.id}`)
       .headers(jsonHeaders)
       .bearerToken(token);
 
     crossAccount.assertStatus(404);
 
     const own = await client
-      .get(`http://${API_DOMAIN}/v1/links?accountId=${account.id}`)
+      .get(`http://${API_DOMAIN}/api/v1/links?accountId=${account.id}`)
       .headers(jsonHeaders)
       .bearerToken(token);
 
@@ -339,7 +339,7 @@ test.group('API keys: bearer authentication', (group) => {
     await membership.delete();
 
     const response = await client
-      .get(`http://${API_DOMAIN}/v1/links`)
+      .get(`http://${API_DOMAIN}/api/v1/links`)
       .headers(jsonHeaders)
       .bearerToken(token);
 

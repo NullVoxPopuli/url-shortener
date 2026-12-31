@@ -12,7 +12,7 @@ import { assertUnauthorized } from '#tests/jsonapi';
 
 const getStatus = (client: ApiClient, user?: User) => {
   const request = client
-    .get(`http://${API_DOMAIN}/v1/billing/status`)
+    .get(`http://${API_DOMAIN}/api/v1/billing/status`)
     .header('Accept', 'application/vnd.api+json');
 
   return user ? request.loginAs(user) : request;
@@ -20,7 +20,7 @@ const getStatus = (client: ApiClient, user?: User) => {
 
 const postCheckout = (client: ApiClient, user?: User) => {
   const request = client
-    .post(`http://${API_DOMAIN}/v1/billing/checkout`)
+    .post(`http://${API_DOMAIN}/api/v1/billing/checkout`)
     .header('Accept', 'application/vnd.api+json')
     .header('Content-Type', 'application/vnd.api+json');
 

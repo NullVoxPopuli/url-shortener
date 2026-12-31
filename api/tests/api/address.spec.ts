@@ -10,21 +10,19 @@ const JSON_API = 'application/vnd.api+json';
 test.group('The address of the API', (group) => {
   setup(group);
 
-  for (const prefix of ['/api', '']) {
-    test(`${prefix}/v1 creates a link, and its links have the same address`, async ({ client }) => {
-      const response = await client
-        .post(`http://${API_DOMAIN}${prefix}/v1/links`)
-        .json(linkDoc({ originalUrl: 'https://limber.glimdown.com' }))
-        .header('Accept', JSON_API)
-        .header('Content-Type', JSON_API);
+  test('the links in a response have the address of the API', async ({ client }) => {
+    const response = await client
+      .post(`http://${API_DOMAIN}/api/v1/links`)
+      .json(linkDoc({ originalUrl: 'https://limber.glimdown.com' }))
+      .header('Accept', JSON_API)
+      .header('Content-Type', JSON_API);
 
-      response.assertStatus(201);
+    response.assertStatus(201);
 
-      const { data } = response.body();
+    const { data } = response.body();
 
-      assert.strictEqual(data.links.self, `${prefix}/v1/links/${data.id}`);
-    });
-  }
+    assert.strictEqual(data.links.self, `/api/v1/links/${data.id}`);
+  });
 });
 
 test.group('The visitor behind links.<domain>', (group) => {

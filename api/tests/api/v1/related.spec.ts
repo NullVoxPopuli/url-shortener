@@ -10,7 +10,7 @@ import { setup } from '#tests/helpers';
 const jsonHeaders = { Accept: 'application/vnd.api+json' };
 
 const get = (client: ApiClient, path: string, user?: User) => {
-  const request = client.get(`http://${API_DOMAIN}/v1${path}`).headers(jsonHeaders);
+  const request = client.get(`http://${API_DOMAIN}/api/v1${path}`).headers(jsonHeaders);
 
   return user ? request.withGuard('web').loginAs(user) : request;
 };

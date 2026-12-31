@@ -16,21 +16,21 @@ const jsonHeaders = {
 
 const getStatus = (client: ApiClient, accountId: string, user: User) =>
   client
-    .get(`http://${API_DOMAIN}/v1/billing/status?accountId=${accountId}`)
+    .get(`http://${API_DOMAIN}/api/v1/billing/status?accountId=${accountId}`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);
 
 const postPortal = (client: ApiClient, accountId: string, user: User) =>
   client
-    .post(`http://${API_DOMAIN}/v1/billing/portal?accountId=${accountId}`)
+    .post(`http://${API_DOMAIN}/api/v1/billing/portal?accountId=${accountId}`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);
 
 const invite = (client: ApiClient, accountId: string, user: User) =>
   client
-    .post(`http://${API_DOMAIN}/v1/accounts/${accountId}/invitations`)
+    .post(`http://${API_DOMAIN}/api/v1/accounts/${accountId}/invitations`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);

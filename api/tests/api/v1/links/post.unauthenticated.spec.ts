@@ -6,7 +6,7 @@ import { API_DOMAIN } from '#start/env';
 import { assert } from 'chai';
 import { setup } from '#tests/helpers';
 
-const ENDPOINT = `http://${API_DOMAIN}/v1/links`;
+const ENDPOINT = `http://${API_DOMAIN}/api/v1/links`;
 
 test.group('POST [unauthenticated]', (group) => {
   setup(group);

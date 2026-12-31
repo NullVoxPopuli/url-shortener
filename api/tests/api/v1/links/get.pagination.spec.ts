@@ -8,7 +8,7 @@ import { setup } from '#tests/helpers';
 
 const get = (user: User, client: ApiClient, query = '') =>
   client
-    .get(`http://${API_DOMAIN}/v1/links${query}`)
+    .get(`http://${API_DOMAIN}/api/v1/links${query}`)
     .header('Accept', 'application/vnd.api+json')
     .loginAs(user);
 

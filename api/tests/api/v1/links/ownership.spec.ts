@@ -16,7 +16,7 @@ const jsonApi = {
 };
 
 const url = (path: string, account: Account) =>
-  `http://${API_DOMAIN}/v1/${path}?accountId=${account.id}`;
+  `http://${API_DOMAIN}/api/v1/${path}?accountId=${account.id}`;
 
 const patch = (client: ApiClient, user: User, account: Account, link: Link) =>
   client

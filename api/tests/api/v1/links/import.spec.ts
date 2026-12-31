@@ -19,7 +19,7 @@ import { assertUnauthorized } from '#tests/jsonapi';
 const LIMIT = NO_SUBSCRIPTION_PLAN.monthlyLinkLimit;
 
 const anonymous = (client: ApiClient, body: Record<string, unknown>) =>
-  client.post(`http://${API_DOMAIN}/v1/links/import`).json(body).headers({
+  client.post(`http://${API_DOMAIN}/api/v1/links/import`).json(body).headers({
     Accept: 'application/vnd.api+json',
     'Content-Type': 'application/vnd.api+json',
   });

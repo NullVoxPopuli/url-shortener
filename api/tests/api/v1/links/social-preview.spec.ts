@@ -10,7 +10,7 @@ import { createLink, createNewAccount } from '#tests/db';
 import { setup } from '#tests/helpers';
 import { clientFor } from '#tests/jsonapi';
 
-const ENDPOINT = `http://${API_DOMAIN}/v1/links`;
+const ENDPOINT = `http://${API_DOMAIN}/api/v1/links`;
 
 const PREVIEW = {
   previewTitle: 'Spring sale',

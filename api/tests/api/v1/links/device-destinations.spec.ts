@@ -16,7 +16,7 @@ import { USER_AGENTS } from '#tests/user_agents';
 import { overridePlan } from '#services/plan_override';
 import type { PlanKey } from '#services/plans';
 
-const ENDPOINT = `http://${API_DOMAIN}/v1/links`;
+const ENDPOINT = `http://${API_DOMAIN}/api/v1/links`;
 const ORIGINAL = 'https://example.com/';
 const IOS = 'https://apps.apple.com/app/id123456789';
 const ANDROID = 'https://play.google.com/store/apps/details?id=com.example';

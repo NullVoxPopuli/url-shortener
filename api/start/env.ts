@@ -67,7 +67,7 @@ const env = await Env.create(new URL('../', import.meta.url), {
 
   /**
    * Where Stripe Checkout should send users after payment.
-   * Example: https://api.example.com/v1/billing/success
+   * Example: https://links.example.com/api/v1/billing/success
    */
   STRIPE_SUCCESS_URL: Env.schema.string(),
 
@@ -93,7 +93,6 @@ export const DOMAIN = env.get('DOMAIN');
 export const isPG = env.get('DB_CONNECTION') === 'postgres';
 const isProd = env.get('NODE_ENV') === 'production';
 export const APP_ORIGIN = isProd ? `https://links.${DOMAIN}` : `http://links.${DOMAIN}`;
-export const DOCS_URL = `${APP_ORIGIN}/docs`;
 export const API_ORIGIN = isProd ? `https://api.${DOMAIN}` : `http://api.${DOMAIN}`;
 export const AUTH_ORIGIN = isProd ? `https://${DOMAIN}` : `http://${DOMAIN}`;
 

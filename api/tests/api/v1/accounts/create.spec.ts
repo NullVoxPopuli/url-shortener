@@ -17,7 +17,7 @@ const jsonHeaders = {
 
 const create = (client: ApiClient, user: User, name: string) =>
   client
-    .post(`http://${API_DOMAIN}/v1/accounts`)
+    .post(`http://${API_DOMAIN}/api/v1/accounts`)
     .json(doc('account', { name }))
     .headers(jsonHeaders)
     .withGuard('web')

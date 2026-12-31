@@ -5,7 +5,7 @@ import { setup } from '#tests/helpers';
 import { assertUnauthorized } from '#tests/jsonapi';
 
 const get = (client: ApiClient) =>
-  client.get(`http://${API_DOMAIN}/v1/links`).header('Accept', 'application/vnd.api+json');
+  client.get(`http://${API_DOMAIN}/api/v1/links`).header('Accept', 'application/vnd.api+json');
 
 test.group('GET [unauthenticated]', (group) => {
   setup(group);

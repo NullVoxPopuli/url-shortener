@@ -19,7 +19,7 @@ const send = (
   method: 'get' | 'post' | 'patch' | 'delete',
   path: string
 ) =>
-  client[method](`http://${API_DOMAIN}/v1/links${path}`)
+  client[method](`http://${API_DOMAIN}/api/v1/links${path}`)
     .header('Accept', 'application/vnd.api+json')
     .header('Content-Type', 'application/vnd.api+json')
     .withGuard('web')

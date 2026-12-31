@@ -6,7 +6,7 @@
 | The routes file is used for defining the HTTP routes.
 |
 */
-import { AUTH_ORIGIN, DOCS_URL, DOMAIN } from '#start/env';
+import { AUTH_ORIGIN, DOMAIN } from '#start/env';
 import app from '@adonisjs/core/services/app';
 import router from '@adonisjs/core/services/router';
 
@@ -129,17 +129,8 @@ function apiRoutes() {
 /**
  * The public address of the API is links.<domain>/api. The web client's
  * host forwards that path here: web-client/functions/api/[[path]].js
- *
- * Links in a response come from the names of the routes, so each
- * address needs its own names.
  */
-router.group(apiRoutes).prefix('/api').as('public').domain(`api.${DOMAIN}`);
-
-/**
- * The former address of the API. A redirect is not enough: browsers
- * reject one for a preflight, and clients drop the API key.
- */
-router.group(apiRoutes).domain(`api.${DOMAIN}`);
+router.group(apiRoutes).prefix('/api').domain(`api.${DOMAIN}`);
 
 /**
  * Stripe calls this; signature-verified, so no auth / throttle / MIME
@@ -194,18 +185,6 @@ router
   })
   .prefix('/docs')
   .domain(`api.${DOMAIN}`);
-
-/**
- * The former address of the docs. Published links still use it.
- */
-router
-  .get('/:page?', ({ params, response }) =>
-    response
-      .redirect()
-      .status(301)
-      .toPath(params.page ? `${DOCS_URL}/${params.page}` : DOCS_URL)
-  )
-  .domain(`docs.${DOMAIN}`);
 
 /**
  * "SSR" / Traditional

@@ -33,7 +33,7 @@ const patch = (
   accountId?: string
 ) =>
   client
-    .patch(`http://${API_DOMAIN}/v1/domains/${id}${accountId ? `?accountId=${accountId}` : ''}`)
+    .patch(`http://${API_DOMAIN}/api/v1/domains/${id}${accountId ? `?accountId=${accountId}` : ''}`)
     .json({ data: { type: 'custom-domain', id: String(id), attributes } })
     .headers(jsonHeaders)
     .withGuard('web')
@@ -77,7 +77,7 @@ test.group('Custom domains | app links | PATCH', (group) => {
     assert.isTrue(response.body().data.attributes.isActive);
 
     const list = await client
-      .get(`http://${API_DOMAIN}/v1/domains`)
+      .get(`http://${API_DOMAIN}/api/v1/domains`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);
@@ -222,7 +222,7 @@ test.group('Custom domains | app links | PATCH', (group) => {
     const asMember = await patch(client, member.user, domain.id, attributes, account.id);
     const asOutsider = await patch(client, outsider.user, domain.id, attributes);
     const anonymous = await client
-      .patch(`http://${API_DOMAIN}/v1/domains/${domain.id}`)
+      .patch(`http://${API_DOMAIN}/api/v1/domains/${domain.id}`)
       .json({ data: { type: 'custom-domain', id: String(domain.id), attributes } })
       .headers(jsonHeaders);
 

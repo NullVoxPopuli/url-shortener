@@ -9,7 +9,7 @@ import { setup } from '#tests/helpers';
 
 const show = (user: User, client: ApiClient, id: string) =>
   client
-    .get(`http://${API_DOMAIN}/v1/links/${id}`)
+    .get(`http://${API_DOMAIN}/api/v1/links/${id}`)
     .header('Accept', 'application/vnd.api+json')
     .withGuard('web')
     .loginAs(user);
