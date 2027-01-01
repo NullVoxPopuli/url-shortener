@@ -12,6 +12,7 @@ tmp
 
 # Frontend assets compiled code
 public/assets
+resources/app.html
 
 # Build tools specific
 npm-debug.log

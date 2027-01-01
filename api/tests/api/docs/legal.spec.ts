@@ -7,7 +7,7 @@ import type { ApiClient } from '@japa/api-client';
  * docs hostname.
  */
 const get = (client: ApiClient, path: string) =>
-  client.get(path).headers({ Accept: 'text/html', Host: `api.${DOMAIN}` });
+  client.get(path).headers({ Accept: 'text/html', Host: `links.${DOMAIN}` });
 
 test.group('GET docs legal pages', () => {
   test('/privacy renders the privacy policy', async ({ client }) => {

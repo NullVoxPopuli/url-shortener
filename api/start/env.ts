@@ -78,12 +78,6 @@ const env = await Env.create(new URL('../', import.meta.url), {
   CUSTOM_DOMAINS_HEROKU_TOKEN: Env.schema.string.optionalWhen(
     process.env.NODE_ENV !== 'production'
   ),
-
-  /**
-   * Proves that a request came through web-client/functions/api, which
-   * has the same secret. Create one with: openssl rand -hex 32
-   */
-  PROXY_SECRET: Env.schema.string.optionalWhen(process.env.NODE_ENV !== 'production'),
 });
 
 export default env;
@@ -93,13 +87,12 @@ export const DOMAIN = env.get('DOMAIN');
 export const isPG = env.get('DB_CONNECTION') === 'postgres';
 const isProd = env.get('NODE_ENV') === 'production';
 export const APP_ORIGIN = isProd ? `https://links.${DOMAIN}` : `http://links.${DOMAIN}`;
-export const API_ORIGIN = isProd ? `https://api.${DOMAIN}` : `http://api.${DOMAIN}`;
 export const AUTH_ORIGIN = isProd ? `https://${DOMAIN}` : `http://${DOMAIN}`;
 
 export const isTestingStripe = !isProd && DOMAIN === 'nvp.local';
 
 // Probably just for testing
-export const API_DOMAIN = `api.${DOMAIN}:${env.get('PORT')}`;
+export const API_DOMAIN = `links.${DOMAIN}:${env.get('PORT')}`;
 
 console.log(`
   NODE_ENV: ${env.get('NODE_ENV')}

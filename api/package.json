@@ -6,8 +6,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "node bin/server.js",
-    "build": "pnpm build:swagger && pnpm build:server",
+    "build": "pnpm build:swagger && pnpm build:app && pnpm build:server",
     "build:swagger": "node ace swagger:generate",
+    "build:app": "NODE_ENV=production pnpm --filter web-client build && rm -rf public/assets && cp -r ../web-client/dist/assets public/assets && cp ../web-client/dist/index.html resources/app.html",
     "build:server": "node ace build --ignore-ts-errors",
     "ace": "NODE_OPTIONS='--no-deprecation' node ace ",
     "dev": "LOG_LEVEL=trace NODE_OPTIONS='--no-deprecation' node ace serve --hmr",

@@ -6,7 +6,8 @@
 | The routes file is used for defining the HTTP routes.
 |
 */
-import { AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { APP_ORIGIN, AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { errors } from '@adonisjs/core/http';
 import app from '@adonisjs/core/services/app';
 import router from '@adonisjs/core/services/router';
 
@@ -127,12 +128,6 @@ function apiRoutes() {
 }
 
 /**
- * The public address of the API is links.<domain>/api. The web client's
- * host forwards that path here: web-client/functions/api/[[path]].js
- */
-router.group(apiRoutes).prefix('/api').domain(`api.${DOMAIN}`);
-
-/**
  * Stripe calls this; signature-verified, so no auth / throttle / MIME
  * enforcement. As a routed request, the bodyparser enforces its size
  * limit and retains the raw body for signature verification.
@@ -170,21 +165,36 @@ router
   })
   .domain(new URL(AUTH_ORIGIN).hostname);
 
-/**
- * The docs are public at links.<domain>/docs. The web client's host
- * forwards that path here: web-client/functions/docs/[[path]].js
- */
+function docsRoutes() {
+  router.get('/swagger', ({ response }) => response.download(app.publicPath('swagger.json')));
+  router.get('/privacy', ({ view }) => view.render('docs/privacy'));
+  router.get('/terms', ({ view }) => view.render('docs/terms'));
+  router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
+  router.get('/app-links', ({ view }) => view.render('docs/app-links'));
+  router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
+}
+
 router
   .group(() => {
-    router.get('/swagger', ({ response }) => response.download(app.publicPath('swagger.json')));
-    router.get('/privacy', ({ view }) => view.render('docs/privacy'));
-    router.get('/terms', ({ view }) => view.render('docs/terms'));
-    router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
-    router.get('/app-links', ({ view }) => view.render('docs/app-links'));
-    router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
+    router.group(apiRoutes).prefix('/api');
+    router.group(docsRoutes).prefix('/docs');
+
+    /**
+     * Without these, a wrong URL of the API or a file of an older build
+     * gets the web client's HTML with a 200.
+     */
+    for (const path of ['/api/*', '/docs/*', '/assets/*', '/robots.txt']) {
+      router.get(path, ({ request }) => {
+        throw new errors.E_ROUTE_NOT_FOUND([request.method(), request.url()]);
+      });
+    }
+
+    /**
+     * The web client has its own router. `pnpm build:app` creates the file.
+     */
+    router.get('*', ({ response }) => response.download(app.makePath('resources/app.html')));
   })
-  .prefix('/docs')
-  .domain(`api.${DOMAIN}`);
+  .domain(new URL(APP_ORIGIN).hostname);
 
 /**
  * "SSR" / Traditional

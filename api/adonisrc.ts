@@ -102,6 +102,10 @@ export default defineConfig({
       reloadServer: false,
     },
     {
+      pattern: 'resources/app.html',
+      reloadServer: false,
+    },
+    {
       pattern: 'public/**',
       reloadServer: false,
     },

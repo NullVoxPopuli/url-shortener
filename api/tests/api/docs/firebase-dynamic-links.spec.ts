@@ -5,7 +5,7 @@ test.group('GET docs Firebase migration guide', () => {
   test('/firebase-dynamic-links renders the guide', async ({ assert, client }) => {
     const response = await client
       .get('/docs/firebase-dynamic-links')
-      .headers({ Accept: 'text/html', Host: `api.${DOMAIN}` });
+      .headers({ Accept: 'text/html', Host: `links.${DOMAIN}` });
 
     response.assertStatus(200);
     response.assertTextIncludes('Migrate from Firebase Dynamic Links');
@@ -23,7 +23,7 @@ test.group('GET docs Firebase migration guide', () => {
   test('/app-links renders the setup guide', async ({ client }) => {
     const response = await client
       .get('/docs/app-links')
-      .headers({ Accept: 'text/html', Host: `api.${DOMAIN}` });
+      .headers({ Accept: 'text/html', Host: `links.${DOMAIN}` });
 
     response.assertStatus(200);
     response.assertTextIncludes('applinks:go.example.com');

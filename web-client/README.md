@@ -13,6 +13,8 @@ pnpm start
 
 `pnpm start` runs the API and this app. Open http://links.nvp.local. The app itself listens on port 5002, but the login works only on `links.nvp.local`, because the session cookie belongs to `nvp.local`.
 
+In production, the API serves this app. `pnpm build` in `api` builds both, and the "Deploy API" workflow deploys them together.
+
 ## Checks
 
 Run these in `web-client`:
