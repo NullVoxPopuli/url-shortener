@@ -16,11 +16,15 @@ const jsonHeaders = {
 };
 
 const get = (client: ApiClient, user: User, path: string) =>
-  client.get(`http://${API_DOMAIN}/v1/${path}`).headers(jsonHeaders).withGuard('web').loginAs(user);
+  client
+    .get(`http://${API_DOMAIN}/api/v1/${path}`)
+    .headers(jsonHeaders)
+    .withGuard('web')
+    .loginAs(user);
 
 const postLink = (client: ApiClient, user: User, domain: string) =>
   client
-    .post(`http://${API_DOMAIN}/v1/links`)
+    .post(`http://${API_DOMAIN}/api/v1/links`)
     .json(linkDoc({ originalUrl: 'https://emberjs.com', domain }))
     .headers(jsonHeaders)
     .withGuard('web')

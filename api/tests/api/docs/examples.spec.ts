@@ -750,7 +750,7 @@ function paid(world: World, values: Partial<InstanceType<typeof Account>> = {}) 
 let api: ApiClient;
 
 function send(world: World, method: string, { path, query, body, headers, as }: Request) {
-  let request = (api as any)[method](`http://${API_DOMAIN}${path}`);
+  let request = (api as any)[method](`http://${API_DOMAIN}/api${path}`);
 
   if (query) request.qs(query);
   if (body) request.json(body);
@@ -771,7 +771,7 @@ function shapeOf(value: unknown, key = ''): unknown {
 
   if (typeof value === 'string') {
     if (DATE.test(value)) return 'a date';
-    if (value.startsWith('/v1/')) return value.replace(UUID, 'ID').replace(/\/\d+/g, '/ID');
+    if (value.startsWith('/api/v1/')) return value.replace(UUID, 'ID').replace(/\/\d+/g, '/ID');
 
     return ['type', 'status', 'role'].includes(key) ? value : 'a text';
   }

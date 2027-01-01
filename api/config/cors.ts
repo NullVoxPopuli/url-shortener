@@ -2,7 +2,7 @@ import { defineConfig } from '@adonisjs/cors';
 
 import { APP_ORIGIN, DOMAIN } from '#start/env';
 
-export const allowedOrigins = [APP_ORIGIN, `http://app.${DOMAIN}`, `https://app.${DOMAIN}`];
+export const allowedOrigins = [APP_ORIGIN, `https://links.${DOMAIN}`];
 
 /**
  * Configuration options to tweak the CORS policy. The following

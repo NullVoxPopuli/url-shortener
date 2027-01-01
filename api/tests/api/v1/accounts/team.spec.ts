@@ -17,7 +17,7 @@ const jsonHeaders = {
 
 const getMemberships = (client: ApiClient, accountId: string, user?: User) => {
   const request = client
-    .get(`http://${API_DOMAIN}/v1/accounts/${accountId}/memberships?include=user`)
+    .get(`http://${API_DOMAIN}/api/v1/accounts/${accountId}/memberships?include=user`)
     .headers(jsonHeaders);
 
   return user ? request.withGuard('web').loginAs(user) : request;
@@ -25,14 +25,14 @@ const getMemberships = (client: ApiClient, accountId: string, user?: User) => {
 
 const invite = (client: ApiClient, accountId: string, user: User) =>
   client
-    .post(`http://${API_DOMAIN}/v1/accounts/${accountId}/invitations`)
+    .post(`http://${API_DOMAIN}/api/v1/accounts/${accountId}/invitations`)
     .headers(jsonHeaders)
     .withGuard('web')
     .loginAs(user);
 
 const accept = (client: ApiClient, token: string, user: User) =>
   client
-    .post(`http://${API_DOMAIN}/v1/invitations/accept`)
+    .post(`http://${API_DOMAIN}/api/v1/invitations/accept`)
     .json({ token })
     .headers(jsonHeaders)
     .withGuard('web')
@@ -152,7 +152,7 @@ test.group('Team | memberships + invitations', (group) => {
     });
 
     const leave = await client
-      .delete(`http://${API_DOMAIN}/v1/memberships/${membership.id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/memberships/${membership.id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(member.user);
@@ -172,7 +172,7 @@ test.group('Team | memberships + invitations', (group) => {
       .firstOrFail();
 
     const removeOwner = await client
-      .delete(`http://${API_DOMAIN}/v1/memberships/${ownerMembership.id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/memberships/${ownerMembership.id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);
@@ -188,7 +188,7 @@ test.group('Team | memberships + invitations', (group) => {
     const id = created.body().data.id;
 
     const revoke = await client
-      .delete(`http://${API_DOMAIN}/v1/invitations/${id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/invitations/${id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);

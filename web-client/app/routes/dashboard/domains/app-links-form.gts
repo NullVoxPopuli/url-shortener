@@ -12,7 +12,7 @@ import { UpgradeLink } from '../upgrade-link.gts';
 
 import type { AndroidApp, BillingStatus, CustomDomain, DomainApps } from '#app/data/types';
 
-const guideUrl = config.docsOrigin + '/app-links';
+const guideUrl = config.docsUrl + '/app-links';
 
 /** One set of Android inputs. The id keeps typed text in place when a row is removed. */
 interface Row {

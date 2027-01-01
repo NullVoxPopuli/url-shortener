@@ -5,14 +5,14 @@ import config from '#config';
 import { SiteChrome } from '../application/site-chrome.gts';
 import { ShortenURLForm } from './form.gts';
 
-const docsOrigin = config.docsOrigin;
+const docsUrl = config.docsUrl;
 
 <template>
   <SiteChrome>
     <Hero>
     <div class="hero-content">
       <h1>nvp.gg</h1>
-      <em><a href={{docsOrigin}}>API-first</a>, user-friendly URL shortener</em>
+      <em><a href={{docsUrl}}>API-first</a>, user-friendly URL shortener</em>
 
       <ShortenURLForm />
 

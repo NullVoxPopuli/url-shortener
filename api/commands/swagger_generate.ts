@@ -100,7 +100,7 @@ function generate() {
         email: 'support@nvp.gg',
         url: 'https://github.com/NullVoxPopuli/url-shortener/issues',
       },
-      termsOfService: `https://docs.${DOMAIN}/terms`,
+      termsOfService: `https://links.${DOMAIN}/docs/terms`,
       description: stripIndent`
         How to use [nvp.gg](https://nvp.gg) from your own code. The API follows the [\`{ json:api }\`](https://jsonapi.org) rules.
 
@@ -147,7 +147,7 @@ function generate() {
     },
     servers: [
       {
-        url: 'https://api.nvp.gg',
+        url: 'https://links.nvp.gg/api',
         description: 'The API endpoint for nvp.gg',
       },
     ],

@@ -5,7 +5,9 @@ import { API_DOMAIN } from '#start/env';
 import { v4 as uuidv4 } from 'uuid';
 
 const show = (client: ApiClient, id: string) =>
-  client.get(`http://${API_DOMAIN}/v1/links/${id}`).header('Accept', 'application/vnd.api+json');
+  client
+    .get(`http://${API_DOMAIN}/api/v1/links/${id}`)
+    .header('Accept', 'application/vnd.api+json');
 import { setup } from '#tests/helpers';
 import { assertUnauthorized } from '#tests/jsonapi';
 

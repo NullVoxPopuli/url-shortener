@@ -16,6 +16,5 @@ function ensureHostsEntry() {
 }
 
 ensureHostsEntry "nvp.local"
-ensureHostsEntry "docs.nvp.local"
 ensureHostsEntry "api.nvp.local"
-ensureHostsEntry "app.nvp.local"
+ensureHostsEntry "links.nvp.local"

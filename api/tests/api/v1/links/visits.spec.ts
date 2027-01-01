@@ -11,7 +11,7 @@ import { assertUnauthorized } from '#tests/jsonapi';
 
 const getVisits = (client: ApiClient, id: string, user?: User) => {
   const request = client
-    .get(`http://${API_DOMAIN}/v1/links/${id}/visits`)
+    .get(`http://${API_DOMAIN}/api/v1/links/${id}/visits`)
     .header('Accept', 'application/vnd.api+json');
 
   return user ? request.withGuard('web').loginAs(user) : request;

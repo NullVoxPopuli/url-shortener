@@ -19,13 +19,13 @@ const included = [
     type: 'account',
     id: ACCOUNT,
     attributes: { name: 'someone', isInternal: false },
-    relationships: { admin: belongsTo('user', USER, `/v1/accounts/${ACCOUNT}/admin`) },
+    relationships: { admin: belongsTo('user', USER, `/api/v1/accounts/${ACCOUNT}/admin`) },
   },
   {
     type: 'user',
     id: USER,
     attributes: { name: 'someone' },
-    relationships: { account: belongsTo('account', ACCOUNT, `/v1/users/${USER}/account`) },
+    relationships: { account: belongsTo('account', ACCOUNT, `/api/v1/users/${USER}/account`) },
   },
 ];
 
@@ -53,18 +53,18 @@ module('Acceptance | create a link', function (hooks) {
         },
       },
     }));
-    respond('GET /v1/billing/status', () => {
+    respond('GET /api/v1/billing/status', () => {
       const { id, ...attributes } = makeBilling({ deviceDestinations });
 
       return { body: { data: { type: 'billing-status', id, attributes } } };
     });
-    respond('GET /v1/domains', () => ({ body: { data: [] } }));
-    respond('GET /v1/links', () => ({ body: { data: [] } }));
+    respond('GET /api/v1/domains', () => ({ body: { data: [] } }));
+    respond('GET /api/v1/links', () => ({ body: { data: [] } }));
   }
 
   test('with device destinations', async function (assert) {
     respondWithPlan(true);
-    respond('POST /v1/links', (sent) => {
+    respond('POST /api/v1/links', (sent) => {
       const sentAttributes = (sent as { data: { attributes: Record<string, unknown> } }).data
         .attributes;
 
@@ -87,8 +87,8 @@ module('Acceptance | create a link', function (hooks) {
             id,
             attributes,
             relationships: {
-              ownedBy: belongsTo('account', ACCOUNT, `/v1/links/${id}/ownedBy`),
-              createdBy: belongsTo('user', USER, `/v1/links/${id}/createdBy`),
+              ownedBy: belongsTo('account', ACCOUNT, `/api/v1/links/${id}/ownedBy`),
+              createdBy: belongsTo('user', USER, `/api/v1/links/${id}/createdBy`),
             },
           },
           included,

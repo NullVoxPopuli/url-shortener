@@ -6,7 +6,9 @@
 | The routes file is used for defining the HTTP routes.
 |
 */
-import { AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { APP_ORIGIN, AUTH_ORIGIN, DOMAIN } from '#start/env';
+import { errors } from '@adonisjs/core/http';
+import app from '@adonisjs/core/services/app';
 import router from '@adonisjs/core/services/router';
 
 function version(name: string, callback: () => unknown) {
@@ -16,115 +18,114 @@ function version(name: string, callback: () => unknown) {
 import { apiThrottle, publicThrottle } from '#start/limiter';
 import { forceMimeType } from '#middleware/require_jsonapi_mimetype';
 
-/**
- * API Routes
- */
-router
-  .group(() => {
-    version('v1', () => {
-      let links = () => import('#controllers/api/v1/links');
-      let billing = () => import('#controllers/api/v1/billing');
-      let accounts = () => import('#controllers/api/v1/accounts');
-      let users = () => import('#controllers/api/v1/users');
+function apiRoutes() {
+  /**
+   * API Routes
+   */
+  router
+    .group(() => {
+      version('v1', () => {
+        let links = () => import('#controllers/api/v1/links');
+        let billing = () => import('#controllers/api/v1/billing');
+        let accounts = () => import('#controllers/api/v1/accounts');
+        let users = () => import('#controllers/api/v1/users');
 
-      // Every route is named per jsonapi-adonis' `<type>.<action>`
-      // convention: the LinkBuilder derives its namespace from the
-      // SERVING route's name (unnamed route → no links in the whole
-      // document) and only emits links whose named routes exist.
-      router.get('links', [links, 'index']).as('link.index');
-      router.post('links', [links, 'create']).as('link.store');
-      router.post('links/import', [links, 'import']);
-      router.get('links/:id', [links, 'show']).as('link.show');
-      router.patch('links/:id', [links, 'update']).as('link.update');
-      router.delete('links/:id', [links, 'delete']).as('link.destroy');
-      router.post('links/:id/restore', [links, 'restore']).as('link.restore');
-      router.get('links/:id/visits', [links, 'visits']).as('visit.index');
+        // Every route is named per jsonapi-adonis' `<type>.<action>`
+        // convention: the LinkBuilder derives its namespace from the
+        // SERVING route's name (unnamed route → no links in the whole
+        // document) and only emits links whose named routes exist.
+        router.get('links', [links, 'index']).as('link.index');
+        router.post('links', [links, 'create']).as('link.store');
+        router.post('links/import', [links, 'import']);
+        router.get('links/:id', [links, 'show']).as('link.show');
+        router.patch('links/:id', [links, 'update']).as('link.update');
+        router.delete('links/:id', [links, 'delete']).as('link.destroy');
+        router.post('links/:id/restore', [links, 'restore']).as('link.restore');
+        router.get('links/:id/visits', [links, 'visits']).as('visit.index');
 
-      let linkRelationships = () => import('#controllers/api/v1/link_relationships');
+        let linkRelationships = () => import('#controllers/api/v1/link_relationships');
 
-      router
-        .get('links/:id/relationships/:relation', [linkRelationships, 'show'])
-        .as('link.relationships.show');
-      // NOTE: must stay below `links/:id/visits` — `:relation` would
-      //       otherwise shadow it.
-      router.get('links/:id/:relation', [linkRelationships, 'related']).as('link.related');
+        router
+          .get('links/:id/relationships/:relation', [linkRelationships, 'show'])
+          .as('link.relationships.show');
+        // NOTE: must stay below `links/:id/visits` — `:relation` would
+        //       otherwise shadow it.
+        router.get('links/:id/:relation', [linkRelationships, 'related']).as('link.related');
 
-      router.post('accounts', [accounts, 'create']).as('account.store');
-      router.get('accounts/:id', [accounts, 'show']).as('account.show');
-      router.get('accounts/:id/memberships', [accounts, 'memberships']).as('membership.index');
-      router.get('accounts/:id/invitations', [accounts, 'invitations']).as('invitation.index');
-      router.post('accounts/:id/invitations', [accounts, 'invite']).as('invitation.store');
-      router.get('users/:id', [users, 'show']).as('user.show');
+        router.post('accounts', [accounts, 'create']).as('account.store');
+        router.get('accounts/:id', [accounts, 'show']).as('account.show');
+        router.get('accounts/:id/memberships', [accounts, 'memberships']).as('membership.index');
+        router.get('accounts/:id/invitations', [accounts, 'invitations']).as('invitation.index');
+        router.post('accounts/:id/invitations', [accounts, 'invite']).as('invitation.store');
+        router.get('users/:id', [users, 'show']).as('user.show');
 
-      let memberships = () => import('#controllers/api/v1/memberships');
-      let invitations = () => import('#controllers/api/v1/invitations');
+        let memberships = () => import('#controllers/api/v1/memberships');
+        let invitations = () => import('#controllers/api/v1/invitations');
 
-      let domains = () => import('#controllers/api/v1/domains');
-      let apiKeys = () => import('#controllers/api/v1/api_keys');
+        let domains = () => import('#controllers/api/v1/domains');
+        let apiKeys = () => import('#controllers/api/v1/api_keys');
 
-      router.get('api-keys', [apiKeys, 'index']);
-      router.post('api-keys', [apiKeys, 'create']);
-      router.delete('api-keys/:id', [apiKeys, 'delete']);
+        router.get('api-keys', [apiKeys, 'index']);
+        router.post('api-keys', [apiKeys, 'create']);
+        router.delete('api-keys/:id', [apiKeys, 'delete']);
 
-      router.get('domains', [domains, 'index']).as('custom-domain.index');
-      router.post('domains', [domains, 'create']).as('custom-domain.store');
-      router.post('domains/:id/verify', [domains, 'verify']).as('custom-domain.verify');
-      router.patch('domains/:id', [domains, 'update']).as('custom-domain.update');
-      router.delete('domains/:id', [domains, 'delete']).as('custom-domain.destroy');
+        router.get('domains', [domains, 'index']).as('custom-domain.index');
+        router.post('domains', [domains, 'create']).as('custom-domain.store');
+        router.post('domains/:id/verify', [domains, 'verify']).as('custom-domain.verify');
+        router.patch('domains/:id', [domains, 'update']).as('custom-domain.update');
+        router.delete('domains/:id', [domains, 'delete']).as('custom-domain.destroy');
 
-      router.delete('memberships/:id', [memberships, 'delete']).as('membership.destroy');
-      // accepting renders the resulting membership, hence the name
-      router.post('invitations/accept', [invitations, 'accept']).as('membership.store');
-      router.delete('invitations/:id', [invitations, 'delete']).as('invitation.destroy');
+        router.delete('memberships/:id', [memberships, 'delete']).as('membership.destroy');
+        // accepting renders the resulting membership, hence the name
+        router.post('invitations/accept', [invitations, 'accept']).as('membership.store');
+        router.delete('invitations/:id', [invitations, 'delete']).as('invitation.destroy');
 
-      /**
-       * The `related` link targets every document advertises
-       * (WarpDrive's linksMode requires them). Registered after the
-       * literal segments above so `:relation` never shadows them.
-       */
-      let related = () => import('#controllers/api/v1/related');
+        /**
+         * The `related` link targets every document advertises
+         * (WarpDrive's linksMode requires them). Registered after the
+         * literal segments above so `:relation` never shadows them.
+         */
+        let related = () => import('#controllers/api/v1/related');
 
-      router.get('accounts/:id/:relation', [related, 'account']).as('account.related');
-      router.get('users/:id/:relation', [related, 'user']).as('user.related');
-      router.get('memberships/:id/:relation', [related, 'membership']).as('membership.related');
-      router.get('invitations/:id/:relation', [related, 'invitation']).as('invitation.related');
-      router.get('domains/:id/:relation', [related, 'domain']).as('custom-domain.related');
+        router.get('accounts/:id/:relation', [related, 'account']).as('account.related');
+        router.get('users/:id/:relation', [related, 'user']).as('user.related');
+        router.get('memberships/:id/:relation', [related, 'membership']).as('membership.related');
+        router.get('invitations/:id/:relation', [related, 'invitation']).as('invitation.related');
+        router.get('domains/:id/:relation', [related, 'domain']).as('custom-domain.related');
 
-      router.post('billing/checkout', [billing, 'checkout']);
-      router.post('billing/portal', [billing, 'portal']);
-      router.get('billing/status', [billing, 'status']);
-    });
-  })
-  .use([apiThrottle, forceMimeType])
-  .domain(`api.${DOMAIN}`);
+        router.post('billing/checkout', [billing, 'checkout']);
+        router.post('billing/portal', [billing, 'portal']);
+        router.get('billing/status', [billing, 'status']);
+      });
+    })
+    .use([apiThrottle, forceMimeType]);
 
-router
-  .group(() => {
-    version('v1', () => {
-      let plans = () => import('#controllers/api/v1/plans');
+  router
+    .group(() => {
+      version('v1', () => {
+        let plans = () => import('#controllers/api/v1/plans');
 
-      router.get('plans', [plans, 'index']);
-    });
-  })
-  .use([publicThrottle, forceMimeType])
-  .domain(`api.${DOMAIN}`);
+        router.get('plans', [plans, 'index']);
+      });
+    })
+    .use([publicThrottle, forceMimeType]);
 
-/**
- * Browser-friendly billing routes (no JSON:API header enforcement).
- *
- * Kept separate so the /billing/success redirect handler can be visited from
- * a normal browser navigation.
- */
-router
-  .group(() => {
-    version('v1', () => {
-      let billing = () => import('#controllers/api/v1/billing');
+  /**
+   * Browser-friendly billing routes (no JSON:API header enforcement).
+   *
+   * Kept separate so the /billing/success redirect handler can be visited from
+   * a normal browser navigation.
+   */
+  router
+    .group(() => {
+      version('v1', () => {
+        let billing = () => import('#controllers/api/v1/billing');
 
-      router.get('billing/success', [billing, 'success']);
-    });
-  })
-  .use([apiThrottle])
-  .domain(`api.${DOMAIN}`);
+        router.get('billing/success', [billing, 'success']);
+      });
+    })
+    .use([apiThrottle]);
+}
 
 /**
  * Stripe calls this; signature-verified, so no auth / throttle / MIME
@@ -164,19 +165,36 @@ router
   })
   .domain(new URL(AUTH_ORIGIN).hostname);
 
-router
-  .group(async () => {
-    router.get('/swagger', ({ response }) => {
-      return response.redirect('/swagger.json');
-    });
+function docsRoutes() {
+  router.get('/swagger', ({ response }) => response.download(app.publicPath('swagger.json')));
+  router.get('/privacy', ({ view }) => view.render('docs/privacy'));
+  router.get('/terms', ({ view }) => view.render('docs/terms'));
+  router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
+  router.get('/app-links', ({ view }) => view.render('docs/app-links'));
+  router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
+}
 
-    router.get('/privacy', ({ view }) => view.render('docs/privacy'));
-    router.get('/terms', ({ view }) => view.render('docs/terms'));
-    router.get('/firebase-dynamic-links', ({ view }) => view.render('docs/firebase-dynamic-links'));
-    router.get('/app-links', ({ view }) => view.render('docs/app-links'));
-    router.get('/', ({ view }) => view.render('docs/scalar-ui', { DOMAIN }));
+router
+  .group(() => {
+    router.group(apiRoutes).prefix('/api');
+    router.group(docsRoutes).prefix('/docs');
+
+    /**
+     * Without these, a wrong URL of the API or a file of an older build
+     * gets the web client's HTML with a 200.
+     */
+    for (const path of ['/api/*', '/docs/*', '/assets/*', '/robots.txt']) {
+      router.get(path, ({ request }) => {
+        throw new errors.E_ROUTE_NOT_FOUND([request.method(), request.url()]);
+      });
+    }
+
+    /**
+     * The web client has its own router. `pnpm build:app` creates the file.
+     */
+    router.get('*', ({ response }) => response.download(app.makePath('resources/app.html')));
   })
-  .domain(`docs.${DOMAIN}`);
+  .domain(new URL(APP_ORIGIN).hostname);
 
 /**
  * "SSR" / Traditional

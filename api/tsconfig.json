@@ -20,5 +20,6 @@
 
     // Stylistic
     "noPropertyAccessFromIndexSignature": false
-  }
+  },
+  "exclude": ["./build", "./node_modules", "./public"]
 }

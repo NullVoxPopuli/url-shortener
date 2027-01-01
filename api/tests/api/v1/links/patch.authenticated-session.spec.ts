@@ -16,7 +16,7 @@ const PROJECT = PLANS[2];
 
 const patch = (client: ApiClient, user: User, id: string, attributes: Record<string, unknown>) =>
   client
-    .patch(`http://${API_DOMAIN}/v1/links/${id}`)
+    .patch(`http://${API_DOMAIN}/api/v1/links/${id}`)
     .json({ data: { type: 'link', id, attributes } })
     .header('Accept', 'application/vnd.api+json')
     .header('Content-Type', 'application/vnd.api+json')
@@ -25,7 +25,7 @@ const patch = (client: ApiClient, user: User, id: string, attributes: Record<str
 
 const getStatus = (client: ApiClient, user: User) =>
   client
-    .get(`http://${API_DOMAIN}/v1/billing/status`)
+    .get(`http://${API_DOMAIN}/api/v1/billing/status`)
     .header('Accept', 'application/vnd.api+json')
     .withGuard('web')
     .loginAs(user);
@@ -99,7 +99,7 @@ test.group('PATCH /v1/links/:id [authenticated session]', (group) => {
     await patch(client, user, link.id, { original: 'https://example.com/new' });
 
     let deleted = await client
-      .delete(`http://${API_DOMAIN}/v1/links/${link.id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/links/${link.id}`)
       .header('Accept', 'application/vnd.api+json')
       .withGuard('web')
       .loginAs(user);
@@ -242,7 +242,7 @@ test.group('PATCH /v1/links/:id [authenticated session]', (group) => {
     let link = await createLink(user, account);
 
     let response = await client
-      .patch(`http://${API_DOMAIN}/v1/links/${link.id}`)
+      .patch(`http://${API_DOMAIN}/api/v1/links/${link.id}`)
       .json({ data: { type: 'link', id: link.id, attributes: { original: 'https://x.com' } } })
       .header('Accept', 'application/vnd.api+json')
       .header('Content-Type', 'application/vnd.api+json');

@@ -39,7 +39,7 @@ module('Acceptance | new account', function (hooks) {
     const memberships = [membership(PERSONAL, 'someone')];
 
     respond('GET /_/auth/me', () => me(memberships));
-    respond('POST /v1/accounts', (sent) => {
+    respond('POST /api/v1/accounts', (sent) => {
       assert.step(nameOf(sent));
       memberships.push(membership(TEAM, 'Side Project'));
 
@@ -50,22 +50,22 @@ module('Acceptance | new account', function (hooks) {
             type: 'account',
             id: TEAM,
             attributes: { name: 'Side Project', isInternal: false },
-            relationships: { admin: belongsTo('user', USER, `/v1/accounts/${TEAM}/admin`) },
+            relationships: { admin: belongsTo('user', USER, `/api/v1/accounts/${TEAM}/admin`) },
           },
           included: [
             {
               type: 'user',
               id: USER,
               attributes: { name: 'someone' },
-              relationships: { account: belongsTo('account', PERSONAL, `/v1/users/${USER}/account`) },
+              relationships: { account: belongsTo('account', PERSONAL, `/api/v1/users/${USER}/account`) },
             },
           ],
         },
       };
     });
 
-    respond('GET /v1/links', () => ({ body: { data: [] } }));
-    respond('GET /v1/billing/status', () => {
+    respond('GET /api/v1/links', () => ({ body: { data: [] } }));
+    respond('GET /api/v1/billing/status', () => {
       const { id, ...attributes } = makeBilling();
 
       return { body: { data: { type: 'billing-status', id, attributes } } };
@@ -84,7 +84,7 @@ module('Acceptance | new account', function (hooks) {
     const detail = 'Your plan does not include additional accounts. Upgrade to create one.';
 
     respond('GET /_/auth/me', () => me([membership(PERSONAL, 'someone')]));
-    respond('POST /v1/accounts', () => ({
+    respond('POST /api/v1/accounts', () => ({
       status: 402,
       body: { errors: [{ status: '402', title: 'Additional account limit reached', detail }] },
     }));

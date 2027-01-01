@@ -67,7 +67,7 @@ const env = await Env.create(new URL('../', import.meta.url), {
 
   /**
    * Where Stripe Checkout should send users after payment.
-   * Example: https://api.example.com/v1/billing/success
+   * Example: https://links.example.com/api/v1/billing/success
    */
   STRIPE_SUCCESS_URL: Env.schema.string(),
 
@@ -86,14 +86,13 @@ export const HOST = env.get('HOST');
 export const DOMAIN = env.get('DOMAIN');
 export const isPG = env.get('DB_CONNECTION') === 'postgres';
 const isProd = env.get('NODE_ENV') === 'production';
-export const APP_ORIGIN = isProd ? `https://app.${DOMAIN}` : `http://app.${DOMAIN}`;
-export const API_ORIGIN = isProd ? `https://api.${DOMAIN}` : `http://api.${DOMAIN}`;
+export const APP_ORIGIN = isProd ? `https://links.${DOMAIN}` : `http://links.${DOMAIN}`;
 export const AUTH_ORIGIN = isProd ? `https://${DOMAIN}` : `http://${DOMAIN}`;
 
 export const isTestingStripe = !isProd && DOMAIN === 'nvp.local';
 
 // Probably just for testing
-export const API_DOMAIN = `api.${DOMAIN}:${env.get('PORT')}`;
+export const API_DOMAIN = `links.${DOMAIN}:${env.get('PORT')}`;
 
 console.log(`
   NODE_ENV: ${env.get('NODE_ENV')}

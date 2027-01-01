@@ -8,7 +8,7 @@ import config from '#config';
 
 import type { Handler } from '@warp-drive/core/request';
 
-setBuildURLConfig({ host: config.apiOrigin, namespace: 'v1' });
+setBuildURLConfig({ host: config.apiUrl, namespace: 'v1' });
 
 /**
  * The default policy invalidates queries only after a create. Updates

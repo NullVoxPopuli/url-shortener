@@ -1,2 +1,22 @@
 @layout.home()
+  @slot('apps')
+    <section class="apps" aria-labelledby="apps">
+      <h2 id="apps">
+        Apps
+      </h2>
+      <ul>
+        <li>
+          <a href="{{ APP_ORIGIN }}">Link / URL shortener</a>
+        </li>
+      </ul>
+      <h2 id="coming-soon">
+        Coming soon
+      </h2>
+      <ul aria-labelledby="coming-soon">
+        <li>
+          Mind Palace, an organization tool
+        </li>
+      </ul>
+    </section>
+  @endslot
 @end

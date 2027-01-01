@@ -10,7 +10,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 const del = (client: ApiClient, user: User, id: string) =>
   client
-    .delete(`http://${API_DOMAIN}/v1/links/${id}`)
+    .delete(`http://${API_DOMAIN}/api/v1/links/${id}`)
     .header('Accept', 'application/vnd.api+json')
     .withGuard('web')
     .loginAs(user);

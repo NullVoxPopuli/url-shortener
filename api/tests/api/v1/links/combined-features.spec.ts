@@ -33,7 +33,7 @@ test.group('a link with every feature', (group) => {
       'Content-Type': 'application/vnd.api+json',
     };
     let created = await client
-      .post(`http://${API_DOMAIN}/v1/links`)
+      .post(`http://${API_DOMAIN}/api/v1/links`)
       .json({
         data: {
           type: 'link',
@@ -71,7 +71,7 @@ test.group('a link with every feature', (group) => {
     preview.assertTextIncludes(`content="https://${host}/spring"`);
 
     let edited = await client
-      .patch(`http://${API_DOMAIN}/v1/links/${id}`)
+      .patch(`http://${API_DOMAIN}/api/v1/links/${id}`)
       .json({
         data: {
           type: 'link',

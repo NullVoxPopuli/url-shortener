@@ -1,8 +1,7 @@
 import { test } from '@japa/runner';
 import { assert } from 'chai';
 import type { ApiClient } from '@japa/api-client';
-import { API_DOMAIN } from '#start/env';
-import env from '#start/env';
+import env, { DOMAIN } from '#start/env';
 import { stripe } from '#services/stripe';
 import StripeWebhookEvent from '#models/stripe_webhook_event';
 import Account from '#models/account';
@@ -27,7 +26,7 @@ async function withSubscriptionList<T>(
   }
 }
 
-const WEBHOOK_URL = `http://${API_DOMAIN}/stripe/webhook`;
+const WEBHOOK_URL = `http://api.${DOMAIN}:${env.get('PORT')}/stripe/webhook`;
 
 /**
  * Sign the exact bytes superagent will put on the wire

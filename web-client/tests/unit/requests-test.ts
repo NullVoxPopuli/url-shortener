@@ -16,14 +16,14 @@ import type { Link } from '#app/data/types';
 module('Unit | data | requests', function (hooks) {
   setupTest(hooks);
 
-  test('getLinks is a GET on /v1/links scoped to the account', function (assert) {
+  test('getLinks is a GET on /api/v1/links scoped to the account', function (assert) {
     const init = getLinks('acct-1');
 
     assert.strictEqual(init.method, 'GET');
     // the builder sorts the include list
     assert.strictEqual(
       init.url,
-      'http://api.nvp.local/v1/links?accountId=acct-1&include=createdBy%2CownedBy'
+      'http://links.nvp.local/api/v1/links?accountId=acct-1&include=createdBy%2CownedBy'
     );
     assert.deepEqual(init.cacheOptions?.types, ['link']);
   });
@@ -34,7 +34,7 @@ module('Unit | data | requests', function (hooks) {
     assert.strictEqual(init.method, 'POST');
     assert.strictEqual(
       init.url,
-      'http://api.nvp.local/v1/domains/7/verify?include=account.admin&accountId=acct-1'
+      'http://links.nvp.local/api/v1/domains/7/verify?include=account.admin&accountId=acct-1'
     );
   });
 
@@ -50,7 +50,7 @@ module('Unit | data | requests', function (hooks) {
     assert.strictEqual(init.method, 'PATCH');
     assert.strictEqual(
       init.url,
-      'http://api.nvp.local/v1/links/link-1?accountId=acct-1&include=ownedBy,createdBy'
+      'http://links.nvp.local/api/v1/links/link-1?accountId=acct-1&include=ownedBy,createdBy'
     );
     assert.deepEqual(JSON.parse(init.body as string), {
       data: { type: 'link', id: 'link-1', attributes: { original: 'https://example.com/new' } },
@@ -65,7 +65,7 @@ module('Unit | data | requests', function (hooks) {
     assert.strictEqual(init.method, 'POST');
     assert.strictEqual(
       init.url,
-      'http://api.nvp.local/v1/links?accountId=acct-1&include=ownedBy,createdBy'
+      'http://links.nvp.local/api/v1/links?accountId=acct-1&include=ownedBy,createdBy'
     );
     assert.strictEqual(body.data.type, 'link');
     assert.notOk('id' in body.data, 'no id');
@@ -84,6 +84,6 @@ module('Unit | data | requests', function (hooks) {
     const init = deleteLink(link, 'acct-1');
 
     assert.strictEqual(init.method, 'DELETE');
-    assert.strictEqual(init.url, 'http://api.nvp.local/v1/links/link-1?accountId=acct-1');
+    assert.strictEqual(init.url, 'http://links.nvp.local/api/v1/links/link-1?accountId=acct-1');
   });
 });

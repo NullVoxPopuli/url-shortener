@@ -13,7 +13,7 @@ test.group('POST [authenticated session]', (group) => {
 
   const post = (user: User, client: ApiClient, body = {}) =>
     client
-      .post(`http://${API_DOMAIN}/v1/links`)
+      .post(`http://${API_DOMAIN}/api/v1/links`)
       .json(linkDoc(body))
       .header('Accept', 'application/vnd.api+json')
       .header('Content-Type', 'application/vnd.api+json')

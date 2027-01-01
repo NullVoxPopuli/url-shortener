@@ -72,6 +72,7 @@ jobs:
           export DB_CONNECTION=postgres
           # This looks ridiculous lol
           export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/postgres_db"
+          pnpm build:app
           node ace migration:fresh
           node ace test functional unit
         working-directory: api
@@ -151,26 +152,6 @@ jobs:
           source .env.test
           pnpm build
         working-directory: api
-
-  deploy_spa:
-    name: Deploy SPA
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    timeout-minutes: 5
-    runs-on: ubuntu-latest
-    needs: [lint, types, tests_api, tests_api_browser, tests_spa, build]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: wyvox/action-setup-pnpm@v3
-      - run: pnpm build
-        working-directory: web-client
-        env:
-          # Any other value makes the app call nvp.local instead of nvp.gg
-          NODE_ENV: production
-      - run: pnpm dlx wrangler@4 pages deploy dist --project-name url-shortener-app --branch main
-        working-directory: web-client
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
   # build_api_image:
   #   name: "Build API Image"

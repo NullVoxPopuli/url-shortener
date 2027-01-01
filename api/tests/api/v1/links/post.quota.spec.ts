@@ -15,7 +15,7 @@ import { NO_SUBSCRIPTION_PLAN } from '#services/plans';
 
 const post = (user: User, client: ApiClient, body = {}) =>
   client
-    .post(`http://${API_DOMAIN}/v1/links`)
+    .post(`http://${API_DOMAIN}/api/v1/links`)
     .json(linkDoc(body))
     .header('Accept', 'application/vnd.api+json')
     .header('Content-Type', 'application/vnd.api+json')
@@ -24,7 +24,7 @@ const post = (user: User, client: ApiClient, body = {}) =>
 
 const remove = (user: User, client: ApiClient, id: string) =>
   client
-    .delete(`http://${API_DOMAIN}/v1/links/${id}`)
+    .delete(`http://${API_DOMAIN}/api/v1/links/${id}`)
     .header('Accept', 'application/vnd.api+json')
     .withGuard('web')
     .loginAs(user);
@@ -118,7 +118,7 @@ test.group('POST /v1/links [quota]', (group) => {
     created.assertStatus(201);
 
     let status = await client
-      .get(`http://${API_DOMAIN}/v1/billing/status`)
+      .get(`http://${API_DOMAIN}/api/v1/billing/status`)
       .qs({ accountId: glimdown.id })
       .header('Accept', 'application/vnd.api+json')
       .withGuard('web')

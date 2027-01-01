@@ -7,7 +7,7 @@ import { setup } from '#tests/helpers';
 
 const visit = (client: ApiClient, forwardedFor: string) =>
   client
-    .get(`http://${API_DOMAIN}/v1/plans`)
+    .get(`http://${API_DOMAIN}/api/v1/plans`)
     .header('Accept', 'application/vnd.api+json')
     .header('X-Forwarded-For', forwardedFor);
 
@@ -16,7 +16,7 @@ test.group('GET /v1/plans', (group) => {
 
   test('lists the paid plans without authentication', async ({ client }) => {
     const response = await client
-      .get(`http://${API_DOMAIN}/v1/plans`)
+      .get(`http://${API_DOMAIN}/api/v1/plans`)
       .header('Accept', 'application/vnd.api+json');
 
     response.assertStatus(200);

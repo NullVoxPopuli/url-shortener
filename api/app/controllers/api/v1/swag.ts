@@ -230,7 +230,7 @@ ${NEEDS_KEY('links:read')}`,
                   type: 'link',
                   id: LINK_ID,
                   attributes: { visits: 12, shortUrl: 'https://nvp.gg/PwyaUn0eS4acL1qOHXtsQA' },
-                  links: { self: `/v1/links/${LINK_ID}` },
+                  links: { self: `/api/v1/links/${LINK_ID}` },
                 },
               ],
               { query: 'fields%5Blink%5D=shortUrl%2Cvisits&' }
@@ -1092,7 +1092,7 @@ ${NEEDS_LOGIN}`,
 - You need the Pro or Vast plan to add or change apps. You can remove apps with every plan.
 - Only admins can do this.
 
-Read the [setup guide](https://docs.nvp.gg/app-links) to see what your app needs.
+Read the [setup guide](https://links.nvp.gg/docs/app-links) to see what your app needs.
 
 ${NEEDS_LOGIN}`,
         parameters: [acceptHeader, domainIdParam, accountParam, includeParam('account.admin')],

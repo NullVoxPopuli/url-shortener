@@ -21,11 +21,12 @@ FROM base AS build
 WORKDIR /everything
 # This is way less than what dev node modules are installed.
 # But the other packages aren't relevant here as we're
-# only building the API
+# only building the API and the web client
 COPY --from=deps /everything/node_modules /everything/node_modules
 COPY --from=deps /everything/api/node_modules /everything/api/node_modules
+COPY --from=deps /everything/web-client/node_modules /everything/web-client/node_modules
 ADD . .
-RUN cd api && node ace build
+RUN cd api && pnpm build:app && node ace build
 
 # Production stage
 FROM base

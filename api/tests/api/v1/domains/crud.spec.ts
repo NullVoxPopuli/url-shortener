@@ -17,7 +17,7 @@ const jsonHeaders = {
 
 const addDomain = (client: ApiClient, user: User, hostname: string) =>
   client
-    .post(`http://${API_DOMAIN}/v1/domains`)
+    .post(`http://${API_DOMAIN}/api/v1/domains`)
     .json(doc('custom-domain', { hostname }))
     .headers(jsonHeaders)
     .withGuard('web')
@@ -25,7 +25,7 @@ const addDomain = (client: ApiClient, user: User, hostname: string) =>
 
 const postLink = (client: ApiClient, user: User, body: Record<string, unknown>) =>
   client
-    .post(`http://${API_DOMAIN}/v1/links`)
+    .post(`http://${API_DOMAIN}/api/v1/links`)
     .json(linkDoc(body))
     .headers(jsonHeaders)
     .withGuard('web')
@@ -206,7 +206,7 @@ test.group('Custom domains', (group) => {
     const before = await add();
 
     await client
-      .delete(`http://${API_DOMAIN}/v1/domains/${before.body().data.id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/domains/${before.body().data.id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);
@@ -230,7 +230,7 @@ test.group('Custom domains', (group) => {
     const id = created.body().data.id;
     const verify = (as: User) =>
       client
-        .post(`http://${API_DOMAIN}/v1/domains/${id}/verify`)
+        .post(`http://${API_DOMAIN}/api/v1/domains/${id}/verify`)
         .headers(jsonHeaders)
         .withGuard('web')
         .loginAs(as);
@@ -258,7 +258,7 @@ test.group('Custom domains', (group) => {
       verifiedAt: DateTime.utc(),
     });
     const response = await client
-      .post(`http://${API_DOMAIN}/v1/domains/${domain.id}/verify`)
+      .post(`http://${API_DOMAIN}/api/v1/domains/${domain.id}/verify`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);
@@ -277,7 +277,7 @@ test.group('Custom domains', (group) => {
     const id = created.body().data.id;
 
     const foreign = await client
-      .delete(`http://${API_DOMAIN}/v1/domains/${id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/domains/${id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(outsider.user);
@@ -286,7 +286,7 @@ test.group('Custom domains', (group) => {
     assert.isNotNull(await CustomDomain.find(id), 'foreign deletes do not delete');
 
     const own = await client
-      .delete(`http://${API_DOMAIN}/v1/domains/${id}`)
+      .delete(`http://${API_DOMAIN}/api/v1/domains/${id}`)
       .headers(jsonHeaders)
       .withGuard('web')
       .loginAs(user);

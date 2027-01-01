@@ -216,7 +216,7 @@ export function toBatches(rows: ImportRow[]) {
  * and no records, so this is a plain fetch and not a store request.
  */
 export async function importBatch(rows: ImportRow[], domain: string | null, accountId: string) {
-  const url = new URL('/v1/links/import', config.apiOrigin);
+  const url = new URL(`${config.apiUrl}/v1/links/import`);
 
   url.searchParams.set('accountId', accountId);
 

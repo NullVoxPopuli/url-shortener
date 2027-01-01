@@ -1,19 +1,19 @@
 <header>
   <div class="left">
-    <a href="https://docs.{{ DOMAIN }}">API Documentation</a>
+    <a href="https://links.{{ DOMAIN }}/docs">API Documentation</a>
     <span aria-hidden>|</span>
-    <a href="https://app.{{ DOMAIN }}/pricing">Pricing</a>
+    <a href="https://links.{{ DOMAIN }}/pricing">Pricing</a>
   </div>
 
   <div class="right">
     @if(auth?.isAuthenticated)
-      <a class="logout" href="https://app.{{ DOMAIN }}/auth/logout">Logout</a>
+      <a class="logout" href="https://links.{{ DOMAIN }}/auth/logout">Logout</a>
       <p>
         Hello {{ auth.user.name }}
       </p>
     @else
-      <a class="login" href="https://app.{{ DOMAIN }}/auth/login">Login</a>
-      <a class="signup" href="https://app.{{ DOMAIN }}/auth/signup">Signup</a>
+      <a class="login" href="https://links.{{ DOMAIN }}/auth/login">Login</a>
+      <a class="signup" href="https://links.{{ DOMAIN }}/auth/signup">Signup</a>
     @end
   </div>
 </header>

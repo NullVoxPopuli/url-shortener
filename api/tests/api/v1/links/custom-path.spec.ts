@@ -16,7 +16,7 @@ import { overridePlan } from '#services/plan_override';
 import { createLink, createNewAccount } from '#tests/db';
 import { setup } from '#tests/helpers';
 
-const URL = `http://${API_DOMAIN}/v1/links`;
+const URL = `http://${API_DOMAIN}/api/v1/links`;
 const jsonHeaders = {
   Accept: 'application/vnd.api+json',
   'Content-Type': 'application/vnd.api+json',

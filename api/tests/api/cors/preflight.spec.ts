@@ -14,7 +14,7 @@ test.group('CORS preflight', (group) => {
   for (const method of ['PATCH', 'DELETE', 'POST']) {
     test(`${method} is allowed from the app origin`, async ({ client }) => {
       const response = await client
-        .options(`http://${API_DOMAIN}/v1/links/00000000-0000-0000-0000-000000000000`)
+        .options(`http://${API_DOMAIN}/api/v1/links/00000000-0000-0000-0000-000000000000`)
         .header('Origin', APP_ORIGIN)
         .header('Access-Control-Request-Method', method)
         .header('Access-Control-Request-Headers', 'content-type');
@@ -32,7 +32,7 @@ test.group('CORS preflight', (group) => {
     'https://repl.nvp.gg',
   ]) {
     test(`${origin} can create a link, without credentials`, async ({ client }) => {
-      const url = `http://${API_DOMAIN}/v1/links`;
+      const url = `http://${API_DOMAIN}/api/v1/links`;
       const preflight = await client
         .options(url)
         .header('Origin', origin)
@@ -65,7 +65,7 @@ test.group('CORS preflight', (group) => {
     'null',
   ]) {
     test(`${origin} is not allowed`, async ({ client }) => {
-      const url = `http://${API_DOMAIN}/v1/links`;
+      const url = `http://${API_DOMAIN}/api/v1/links`;
       const preflight = await client
         .options(url)
         .header('Origin', origin)

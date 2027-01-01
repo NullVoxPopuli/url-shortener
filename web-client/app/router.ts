@@ -4,7 +4,8 @@ import { properLinks } from 'ember-primitives/proper-links';
 
 import config from '#config';
 
-@properLinks
+// The API serves the docs, but /docs also matches the /:account_id route
+@properLinks({ ignore: ['^/docs(/|$)'] })
 export default class Router extends EmberRouter {
   location = config.locationType;
   rootURL = config.rootURL;
